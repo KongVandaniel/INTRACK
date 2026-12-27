@@ -4,6 +4,7 @@ import { ShieldCheck, MailCheck, ArrowLeft, KeyRound } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { beginAdminSetup, completeAdminSetup } from './actions';
 import { AdminInviteRedirector } from '@/components/admin-invite-redirector';
+import { AuthEmailConfirmation } from '@/components/auth-email-confirmation';
 
 const messages: Record<string, string> = {
   'not-configured': 'Administrator setup is not configured yet. Contact the project owner.',
@@ -15,8 +16,17 @@ const messages: Record<string, string> = {
   'claim-failed': 'Setup could not be completed. The account may already be claimed or email confirmation is still pending.',
 };
 
-export default async function AdminSetup({ searchParams }: { searchParams: Promise<{ error?: string; 'check-email'?: string }> }) {
+export default async function AdminSetup({ searchParams }: { searchParams: Promise<{ error?: string; 'check-email'?: string; token_hash?: string; type?: string }> }) {
   const params = await searchParams;
+
+  // Do not consume email tokens on page load. Email link scanners can prefetch
+  // pages; the client verifies the one-time token only after a real button click.
+  if (
+    params.token_hash &&
+    (params.type === 'invite' || params.type === 'recovery')
+  ) {
+    return <AuthEmailConfirmation tokenHash={params.token_hash} type={params.type} />;
+  }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   let isActiveAdmin = false;
