@@ -15,7 +15,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") ?? "";
-    const accessToken = authorization.replace(/^Bearer\\s+/i, "").trim();
+    const accessToken = authorization.replace(/^Bearer\s+/i, "").trim();
     if (!accessToken) return json({ error: "Sign in as the Owner to invite administrators." }, 401);
 
     const url = Deno.env.get("SUPABASE_URL");
@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (!email || email.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({ error: "Enter a valid email address." }, 400);
     }
 
@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-      redirectTo: `${APP_URL}/admin/setup`,
+      redirectTo: \`\${APP_URL}/admin/setup\`,
     });
 
     if (inviteError || !inviteData.user) {
