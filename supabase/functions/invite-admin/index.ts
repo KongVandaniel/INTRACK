@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-      redirectTo: \`\${APP_URL}/admin/setup\`,
+      redirectTo: APP_URL + "/admin/setup",
     });
 
     if (inviteError || !inviteData.user) {
