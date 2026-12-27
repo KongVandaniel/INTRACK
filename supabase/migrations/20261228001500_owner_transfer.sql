@@ -38,7 +38,7 @@ begin
   -- directly, outside the website's confirmation form.
   if not exists (
     select 1
-    from jsonb_array_elements(v_amr) as method
+    from jsonb_array_elements(v_amr) as amr_entry(method)
     where method ->> 'method' = 'password'
       and (method ->> 'timestamp')::numeric >=
         extract(epoch from (now() - interval '5 minutes'))
