@@ -1,14 +1,17 @@
 import { redirect } from 'next/navigation';
-import { ShieldCheck, UserPlus, Users, Mail, Clock3 } from 'lucide-react';
+import { ShieldCheck, UserPlus, Users, Mail, Clock3, Crown, ArrowRightLeft } from 'lucide-react';
 import { requireAdmin } from '@/lib/auth';
 import { createClient } from '@/lib/supabase/server';
-import { inviteAdmin, revokeAdminInvitation, setAdminActive } from './actions';
+import { inviteAdmin, revokeAdminInvitation, setAdminActive, transferOwnership } from './actions';
 
 const messages: Record<string, string> = {
   'invalid-email': 'Enter a valid email address.',
   'invite-failed': 'The invitation could not be sent. Check whether the email already has a Supabase account or whether Auth email delivery is available.',
   'invite-revoke-failed': 'The invitation could not be revoked.',
   'admin-update-failed': 'The administrator status could not be changed.',
+  'transfer-invalid': 'Complete every ownership-transfer confirmation field.',
+  'transfer-reauth-failed': 'Your current Owner password could not be verified. No transfer was made.',
+  'transfer-failed': 'Ownership was not transferred. The selected account may no longer be active, or one of the confirmations did not match.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +31,10 @@ export default async function AdministratorsPage({
 
   const administrators = Array.isArray(data?.admins) ? data.admins : [];
   const invitations = Array.isArray(data?.invitations) ? data.invitations : [];
+  const eligibleAdmins = administrators.filter(
+    (item: any) => item.role === 'admin' && item.active === true,
+  );
+
   const formatDate = (value: string) =>
     new Date(value).toLocaleString('en-GB', {
       timeZone: 'Asia/Phnom_Penh',
@@ -40,7 +47,7 @@ export default async function AdministratorsPage({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
         <div>
           <h1 className="page-title">Administrators</h1>
-          <p className="subtle" style={{ marginTop: 7 }}>Only the original Owner can invite and manage administrator access.</p>
+          <p className="subtle" style={{ marginTop: 7 }}>Only the current Owner can invite and manage administrator access.</p>
         </div>
         <span className="pill pill-blue"><ShieldCheck size={13} style={{ display: 'inline', marginRight: 5 }} /> Owner controls</span>
       </div>
@@ -75,8 +82,8 @@ export default async function AdministratorsPage({
             <Users size={18} /> Access rules
           </div>
           <div style={{ display: 'grid', gap: 10, fontSize: 13 }}>
-            <div><strong>Owner</strong><div className="subtle" style={{ fontSize: 12 }}>The first administrator account. Only the Owner can invite or deactivate administrators.</div></div>
-            <div><strong>Administrator</strong><div className="subtle" style={{ fontSize: 12 }}>Can manage attendance, interns, schedules, office location and reports. Cannot manage other administrators.</div></div>
+            <div><strong>Owner</strong><div className="subtle" style={{ fontSize: 12 }}>Can invite, activate or deactivate administrators, revoke invitations and transfer ownership.</div></div>
+            <div><strong>Administrator</strong><div className="subtle" style={{ fontSize: 12 }}>Can manage attendance, interns, schedules, office location and reports. Cannot manage administrator accounts.</div></div>
             <div><strong>Approval</strong><div className="subtle" style={{ fontSize: 12 }}>Each invited person must verify the invited email and accept the Owner-approved invitation.</div></div>
           </div>
         </section>
@@ -96,7 +103,7 @@ export default async function AdministratorsPage({
                     <td><span className={`pill ${item.active ? 'pill-green' : 'pill-gray'}`}>{item.active ? 'Active' : 'Deactivated'}</span></td>
                     <td style={{ fontSize: 12 }}>{formatDate(item.created_at)}</td>
                     <td>
-                      {item.role === 'owner' ? <span className="subtle" style={{ fontSize: 11 }}>Protected owner</span> : (
+                      {item.role === 'owner' ? <span className="subtle" style={{ fontSize: 11 }}>Protected Owner</span> : (
                         <form action={setAdminActive}>
                           <input type="hidden" name="admin_id" value={item.id} />
                           <input type="hidden" name="active" value={String(item.active)} />
@@ -112,6 +119,51 @@ export default async function AdministratorsPage({
             </table>
           </div>
         )}
+      </section>
+
+      <section className="card" style={{ marginTop: 20, border: '1px solid #f2b8b8' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, fontWeight: 750, marginBottom: 8 }}>
+          <Crown size={18} /> Transfer ownership
+        </div>
+        <p className="subtle" style={{ fontSize: 12, marginTop: 0, marginBottom: 16 }}>
+          Transfer the Owner role to an active Administrator. Your account will remain active as an Administrator, while the selected person gains Owner controls.
+        </p>
+
+        {eligibleAdmins.length === 0 ? (
+          <div className="notice notice-info">There are no active Administrator accounts eligible to receive ownership. Invite an administrator first.</div>
+        ) : (
+          <form action={transferOwnership} style={{ display: 'grid', gap: 12, maxWidth: 560 }}>
+            <div>
+              <label className="label">New Owner</label>
+              <select className="field" name="target_admin_id" required defaultValue="">
+                <option value="" disabled>Select an active Administrator</option>
+                {eligibleAdmins.map((item: any) => (
+                  <option key={item.id} value={item.id}>
+                    {item.display_name || item.email} — {item.email}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Confirm the new Owner's email</label>
+              <input className="field" type="email" name="confirm_email" required maxLength={320} autoComplete="off" placeholder="Enter the selected person's exact email" />
+            </div>
+            <div>
+              <label className="label">Your current Owner password</label>
+              <input className="field" type="password" name="current_password" required autoComplete="current-password" />
+            </div>
+            <div>
+              <label className="label">Type TRANSFER OWNERSHIP to confirm</label>
+              <input className="field" type="text" name="confirmation" required autoComplete="off" placeholder="TRANSFER OWNERSHIP" />
+            </div>
+            <button className="btn btn-danger" style={{ justifyContent: 'center' }}>
+              <ArrowRightLeft size={15} /> Transfer Owner role
+            </button>
+          </form>
+        )}
+        <div className="notice notice-error" style={{ marginTop: 16, fontSize: 12 }}>
+          This is a high-impact action. The transfer is immediate and cannot be undone by your account after completion. Your Administrator access remains, but you will lose access to this page and all Owner-only controls.
+        </div>
       </section>
 
       <section className="card" style={{ marginTop: 20 }}>
