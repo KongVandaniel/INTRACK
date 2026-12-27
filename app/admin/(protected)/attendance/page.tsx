@@ -1,6 +1,15 @@
 import { createClient } from '@/lib/supabase/server';
 import { correctAttendance } from '@/app/admin/actions';
 import { todayLocal, formatDate, formatTime } from '@/lib/utils';
+
+function datetimeLocalCambodia(value: string) {
+ const parts = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Phnom_Penh', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+ }).formatToParts(new Date(value));
+ const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+ return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
+}
 export const dynamic='force-dynamic';
 export default async function AttendancePage({searchParams}:{searchParams:Promise<{date?:string}>}){
  const {date}=await searchParams;const selected=date||todayLocal();const db=await createClient();
