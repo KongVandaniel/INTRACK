@@ -21,6 +21,14 @@ export default async function AdminSetup({ searchParams }: { searchParams: Promi
   const { data: { user } } = await supabase.auth.getUser();
   let isActiveAdmin = false;
   if (user) {
+    // An invited administrator may arrive here after Supabase verifies the
+    // email or password-recovery link. Route that session to invitation
+    // acceptance instead of showing the one-time Owner setup form.
+    const { data: invitation, error: invitationError } = await supabase.rpc('get_my_admin_invitation');
+    if (!invitationError && invitation?.email) {
+      redirect('/admin/accept-invite');
+    }
+
     const { data: admin } = await supabase.from('admins').select('id').eq('auth_user_id', user.id).eq('active', true).maybeSingle();
     isActiveAdmin = Boolean(admin);
   }
