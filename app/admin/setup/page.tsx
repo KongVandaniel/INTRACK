@@ -19,9 +19,10 @@ export default async function AdminSetup({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
+  let isActiveAdmin = false;
   if (user) {
     const { data: admin } = await supabase.from('admins').select('id').eq('auth_user_id', user.id).eq('active', true).maybeSingle();
-    if (admin) redirect('/admin');
+    isActiveAdmin = Boolean(admin);
   }
 
   return <>
@@ -30,20 +31,25 @@ export default async function AdminSetup({ searchParams }: { searchParams: Promi
       <section className="attendance-card" style={{ maxWidth: 460 }}>
         <div className="brand-mark" style={{ margin: '0 auto 18px', width: 44, height: 44 }}>I</div>
         <div style={{ textAlign: 'center' }}>
-          <div className="page-title">Set up INTRACK Owner</div>
-          <p className="subtle" style={{ marginTop: 8 }}>One-time setup for the original Owner account.</p>
+          <div className="page-title">{isActiveAdmin ? 'INTRACK admin is already active' : 'Set up INTRACK Owner'}</div>
+          <p className="subtle" style={{ marginTop: 8 }}>{isActiveAdmin ? 'This signed-in account already has administrator access.' : 'One-time setup for the original Owner account.'}</p>
         </div>
-        {params.error && <div className="notice notice-error" style={{ marginTop: 18 }}>{messages[params.error] || 'Setup could not be completed.'}</div>}
-        {params['check-email'] && <div className="notice notice-info" style={{ marginTop: 18 }}><MailCheck size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Check your inbox and verify your email. Then sign in and return to this page to activate Owner access.</div>}
-        {user ? <>
-          <div className="notice notice-info" style={{ marginTop: 20 }}>Signed in as <strong>{user.email}</strong>. Complete the one-time Owner claim to open the management workspace.</div>
-          <form action={completeAdminSetup} style={{ marginTop: 18 }}><button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Complete Owner setup</button></form>
-        </> : <form action={beginAdminSetup} style={{ display: 'grid', gap: 15, marginTop: 24 }}>
-          <div><label className="label">Owner email</label><input className="field" name="email" type="email" autoComplete="email" required placeholder="Enter your configured Owner email" /></div>
-          <div><label className="label">Create password</label><input className="field" name="password" type="password" autoComplete="new-password" minLength={12} required placeholder="At least 12 characters" /></div>
-          <p className="subtle" style={{ fontSize: 12, margin: 0 }}><KeyRound size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />This setup is limited to the configured Owner email and can be claimed only once.</p>
-          <button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Create Owner account</button>
-        </form>}
+        {isActiveAdmin ? <>
+          <div className="notice notice-success" style={{ marginTop: 20 }}>Your administrator account is already configured.</div>
+          <div style={{ marginTop: 18 }}><Link className="btn btn-primary" href="/admin" style={{ display: 'flex', justifyContent: 'center' }}>Open admin dashboard</Link></div>
+        </> : <>
+          {params.error && <div className="notice notice-error" style={{ marginTop: 18 }}>{messages[params.error] || 'Setup could not be completed.'}</div>}
+          {params['check-email'] && <div className="notice notice-info" style={{ marginTop: 18 }}><MailCheck size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Check your inbox and verify your email. Then sign in and return to this page to activate Owner access.</div>}
+          {user ? <>
+            <div className="notice notice-info" style={{ marginTop: 20 }}>Signed in as <strong>{user.email}</strong>. Complete the one-time Owner claim to open the management workspace.</div>
+            <form action={completeAdminSetup} style={{ marginTop: 18 }}><button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Complete Owner setup</button></form>
+          </> : <form action={beginAdminSetup} style={{ display: 'grid', gap: 15, marginTop: 24 }}>
+            <div><label className="label">Owner email</label><input className="field" name="email" type="email" autoComplete="email" required placeholder="Enter your configured Owner email" /></div>
+            <div><label className="label">Create password</label><input className="field" name="password" type="password" autoComplete="new-password" minLength={12} required placeholder="At least 12 characters" /></div>
+            <p className="subtle" style={{ fontSize: 12, margin: 0 }}><KeyRound size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />This setup is limited to the configured Owner email and can be claimed only once.</p>
+            <button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Create Owner account</button>
+          </form>}
+        </>}
         <div style={{ textAlign: 'center', marginTop: 22 }}><Link href="/admin/login" className="subtle" style={{ fontSize: 12, display: 'inline-flex', gap: 6, alignItems: 'center' }}><ArrowLeft size={13} /> Back to admin sign in</Link></div>
       </section>
     </main>
