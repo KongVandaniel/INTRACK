@@ -14,7 +14,7 @@ export async function inviteAdmin(formData: FormData) {
   ownerOnly(admin.role);
 
   const email = String(formData.get('email') || '').trim().toLowerCase();
-  if (!email || email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || email.length > 320 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     redirect('/admin/administrators?error=invalid-email');
   }
 
@@ -51,11 +51,19 @@ export async function setAdminActive(formData: FormData) {
   ownerOnly(admin.role);
 
   const adminId = String(formData.get('admin_id') || '');
-  const active = String(formData.get('active') || '') === 'true';
+  const currentActiveValue = String(formData.get('active') || '');
+  if (!adminId || !['true', 'false'].includes(currentActiveValue)) {
+    redirect('/admin/administrators?error=admin-update-failed');
+  }
+
+  // The form posts the current status. The RPC expects the target status.
+  // Invert it so Deactivate sends false and Reactivate sends true.
+  const targetActive = currentActiveValue !== 'true';
+
   const supabase = await createClient();
   const { error } = await supabase.rpc('owner_set_admin_active', {
     p_admin_id: adminId,
-    p_active: active,
+    p_active: targetActive,
   });
 
   if (error) redirect('/admin/administrators?error=admin-update-failed');
