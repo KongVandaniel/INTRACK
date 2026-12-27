@@ -1,0 +1,44 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { ShieldCheck, MailCheck, ArrowLeft, KeyRound } from 'lucide-react';
+import { createClient } from '@/lib/supabase/server';
+import { beginAdminSetup, completeAdminSetup } from './actions';
+
+const messages: Record<string, string> = {
+  'not-configured': 'Administrator setup is not configured yet. Contact the project owner.',
+  'wrong-email': 'Use the administrator email configured for this installation.',
+  'weak-password': 'Choose a password with at least 12 characters.',
+  'already-registered': 'This email already has an account. Sign in first, then return here to complete setup.',
+  'signup-failed': 'The account could not be created. Check the email and try again.',
+  'wrong-account': 'Sign in with the administrator account configured for this installation.',
+  'claim-failed': 'Setup could not be completed. The account may already be claimed or email confirmation is still pending.',
+};
+
+export default async function AdminSetup({ searchParams }: { searchParams: Promise<{ error?: string; 'check-email'?: string }> }) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    const { data: admin } = await supabase.from('admins').select('id').eq('auth_user_id', user.id).eq('active', true).maybeSingle();
+    if (admin) redirect('/admin');
+  }
+  return <main className="attendance-wrap"><section className="attendance-card" style={{ maxWidth: 460 }}>
+    <div className="brand-mark" style={{ margin: '0 auto 18px', width: 44, height: 44 }}>I</div>
+    <div style={{ textAlign: 'center' }}>
+      <div className="page-title">Set up INTRACK admin</div>
+      <p className="subtle" style={{ marginTop: 8 }}>One-time setup for the single administrator account.</p>
+    </div>
+    {params.error && <div className="notice notice-error" style={{ marginTop: 18 }}>{messages[params.error] || 'Setup could not be completed.'}</div>}
+    {params['check-email'] && <div className="notice notice-info" style={{ marginTop: 18 }}><MailCheck size={16} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Check your inbox and verify your email. Then sign in and return to this page to activate administrator access.</div>}
+    {user ? <>
+      <div className="notice notice-info" style={{ marginTop: 20 }}>Signed in as <strong>{user.email}</strong>. Complete the one-time administrator claim to open the management workspace.</div>
+      <form action={completeAdminSetup} style={{ marginTop: 18 }}><button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Complete administrator setup</button></form>
+    </> : <form action={beginAdminSetup} style={{ display: 'grid', gap: 15, marginTop: 24 }}>
+      <div><label className="label">Administrator email</label><input className="field" name="email" type="email" autoComplete="email" required placeholder="Enter your configured administrator email" /></div>
+      <div><label className="label">Create password</label><input className="field" name="password" type="password" autoComplete="new-password" minLength={12} required placeholder="At least 12 characters" /></div>
+      <p className="subtle" style={{ fontSize: 12, margin: 0 }}><KeyRound size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />This setup is limited to the configured administrator email and can be claimed only once.</p>
+      <button className="btn btn-primary" style={{ width: '100%', padding: 13 }}><ShieldCheck size={17} /> Create administrator account</button>
+    </form>}
+    <div style={{ textAlign: 'center', marginTop: 22 }}><Link href="/admin/login" className="subtle" style={{ fontSize: 12, display: 'inline-flex', gap: 6, alignItems: 'center' }}><ArrowLeft size={13} /> Back to admin sign in</Link></div>
+  </section></main>;
+}
