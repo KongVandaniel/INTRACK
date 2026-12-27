@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, LockKeyhole } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { createInviteClient } from '@/lib/supabase/client';
 
 type InviteState = 'checking' | 'ready' | 'signed-out' | 'invalid';
 
@@ -17,7 +17,7 @@ export function AdminInviteAcceptance() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
+    const supabase = createInviteClient();
     let alive = true;
 
     const loadInvite = async () => {
@@ -61,7 +61,7 @@ export function AdminInviteAcceptance() {
     }
 
     setSubmitting(true);
-    const supabase = createClient();
+    const supabase = createInviteClient();
     const { error: passwordError } = await supabase.auth.updateUser({ password });
     if (passwordError) {
       setError(passwordError.message);
