@@ -1,2 +1,2 @@
-import { AttendancePortal } from '@/components/attendance-portal';
-export default function AttendancePage(){ return <AttendancePortal/>; }
+import {redirect} from 'next/navigation';
+export default function AttendancePage(){redirect('/login');}
