@@ -79,10 +79,10 @@ Deno.serve(async(req:Request)=>{
     },409,origin);
 
     const {data:existingIntern,error:internError}=await adminClient.from("interns")
-      .select("id").ilike("email",email).eq("active",true).maybeSingle();
+      .select("id").ilike("email",email).maybeSingle();
     if(internError)return json({error:"Could not check intern records."},500,origin);
     if(existingIntern)return json({
-      error:"This email is already assigned to an active intern. Use a separate Google account for administrator access."
+      error:"This email is already associated with an intern record. Use a separate Google account for administrator access."
     },409,origin);
 
     await adminClient.from("admin_invitations").update({status:"expired"})
