@@ -171,36 +171,65 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
     setPoint(old=>({lat:which==='lat'?n:(old?.lat??0),lng:which==='lng'?n:(old?.lng??0)}));
   }
 
-  return <form action={action} style={{display:'grid',gap:12}}>
-    <div>
-      <label className="label">Location name</label>
-      <input className="field" name="location_name" defaultValue={location?.location_name||'Main Office'} required/>
-    </div>
-    {apiKey?<>
+  const coordinatesLabel=point
+    ? `Selected coordinates: ${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`
+    : 'Choose the exact office location on the map.';
+
+  return (
+    <form action={action} style={{display:'grid',gap:12}}>
       <div>
-        <label className="label">Search for the office</label>
-        <div ref={autocompleteContainer} className="location-autocomplete" aria-label="Search Google Maps places">
-          {!placesReady&&!mapError&&<div className="field" style={{color:'#64748b'}}>Loading Google Places search…</div>}
-        </div>
-        <p className="subtle" style={{fontSize:11,margin:'6px 0 0'}}>Search for a business or address in Cambodia, then select a suggestion to move the office pin.</p>
+        <label className="label">Location name</label>
+        <input className="field" name="location_name" defaultValue={location?.location_name||'Main Office'} required/>
       </div>
-      <div className="office-map" ref={mapElement} aria-label="Google Maps office location picker">
-        {!ready&&!mapError&&<div className="office-map-loading"><LoaderCircle size={18} className="animate-spin"}/> Loading Google Maps…</div>}
-      </div>
-      <div className="notice notice-info" style={{fontSize:12}}>Click the map to place the office pin, or drag the marker to refine it. The existing 1,000 m geofence remains unchanged.</div>
-      <div className="subtle" style={{fontSize:12}}>{point?'Selected coordinates: '+point.lat.toFixed(6)+', '+point.lng.toFixed(6):'Choose the exact office location on the map.'}</div>
-      {searching&&<p className="subtle" style={{fontSize:12,margin:0}}>Getting selected place details…</p>}
-    </>:<>
-      <div className="notice notice-error" style={{fontSize:12}}>Map pin selection requires NEXT_PUBLIC_GOOGLE_MAPS_API_KEY. The map will appear once the key and Maps JavaScript API are configured.</div>
-      <div className="leave-date-grid">
-        <div><label className="label">Latitude</label><input className="field" type="number" step="any" value={point?.lat??''} onChange={e=>changeCoordinate('lat',e.target.value)} required/></div>
-        <div><label className="label">Longitude</label><input className="field" type="number" step="any" value={point?.lng??''} onChange={e=>changeCoordinate('lng',e.target.value)} required/></div>
-      </div>
-      {point&&<a className="subtle" href={'https://www.google.com/maps/search/?api=1&query='+point.lat+','+point.lng} target="_blank" rel="noreferrer" style={{fontSize:12,display:'inline-flex',alignItems:'center',gap:6}}>View coordinates in Google Maps <ExternalLink size={12}/></a>}
-    </>}
-    <input type="hidden" name="latitude" value={point?.lat??''}/>
-    <input type="hidden" name="longitude" value={point?.lng??''}/>
-    {status&&<p className="subtle" style={{fontSize:12,margin:0}}>{status}</p>}
-    <button className="btn btn-primary" disabled={!point||point.lat < -90||point.lat > 90||point.lng < -180||point.lng > 180}><MapPin size={15}/> Save office location</button>
-  </form>;
+      {apiKey ? (
+        <>
+          <div>
+            <label className="label">Search for the office</label>
+            <div ref={autocompleteContainer} className="location-autocomplete" aria-label="Search Google Maps places">
+              {!placesReady && !mapError ? (
+                <div className="field" style={{color:'#64748b'}}>Loading Google Places search…</div>
+              ) : null}
+            </div>
+            <p className="subtle" style={{fontSize:11,margin:'6px 0 0'}}>Search for a business or address in Cambodia, then select a suggestion to move the office pin.</p>
+          </div>
+          <div className="office-map" ref={mapElement} aria-label="Google Maps office location picker">
+            {!ready && !mapError ? (
+              <div className="office-map-loading">
+                <LoaderCircle size={18} className="animate-spin"/>
+                Loading Google Maps…
+              </div>
+            ) : null}
+          </div>
+          <div className="notice notice-info" style={{fontSize:12}}>Click the map to place the office pin, or drag the marker to refine it. The existing 1,000 m geofence remains unchanged.</div>
+          <div className="subtle" style={{fontSize:12}}>{coordinatesLabel}</div>
+          {searching ? <p className="subtle" style={{fontSize:12,margin:0}}>Getting selected place details…</p> : null}
+        </>
+      ) : (
+        <>
+          <div className="notice notice-error" style={{fontSize:12}}>Map pin selection requires NEXT_PUBLIC_GOOGLE_MAPS_API_KEY. The map will appear once the key and Maps JavaScript API are configured.</div>
+          <div className="leave-date-grid">
+            <div>
+              <label className="label">Latitude</label>
+              <input className="field" type="number" step="any" value={point?.lat??''} onChange={e=>changeCoordinate('lat',e.target.value)} required/>
+            </div>
+            <div>
+              <label className="label">Longitude</label>
+              <input className="field" type="number" step="any" value={point?.lng??''} onChange={e=>changeCoordinate('lng',e.target.value)} required/>
+            </div>
+          </div>
+          {point ? (
+            <a className="subtle" href={'https://www.google.com/maps/search/?api=1&query='+point.lat+','+point.lng} target="_blank" rel="noreferrer" style={{fontSize:12,display:'inline-flex',alignItems:'center',gap:6}}>
+              View coordinates in Google Maps <ExternalLink size={12}/>
+            </a>
+          ) : null}
+        </>
+      )}
+      <input type="hidden" name="latitude" value={point?.lat??''}/>
+      <input type="hidden" name="longitude" value={point?.lng??''}/>
+      {status ? <p className="subtle" style={{fontSize:12,margin:0}}>{status}</p> : null}
+      <button className="btn btn-primary" disabled={!point||point.lat < -90||point.lat > 90||point.lng < -180||point.lng > 180}>
+        <MapPin size={15}/> Save office location
+      </button>
+    </form>
+  );
 }
