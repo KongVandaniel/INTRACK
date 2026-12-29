@@ -3,6 +3,8 @@ import {revalidatePath} from 'next/cache';
 import {requireAdmin} from '@/lib/auth';
 import {createClient} from '@/lib/supabase/server';
 
+const validWorkEmail=(value:string)=>value.length<=320&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
 export async function createIntern(formData:FormData){
  const {admin}=await requireAdmin();const db=await createClient();
  const {count}=await db.from('interns').select('*',{count:'exact',head:true}).eq('active',true);
@@ -11,7 +13,7 @@ export async function createIntern(formData:FormData){
  const email=String(formData.get('email')||'').trim().toLowerCase();
  const code=String(formData.get('intern_code')||'').trim();
  if(!name)throw new Error('Intern name is required.');
- if(!email||email.length>320||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('A valid Microsoft 365 work email is required.');
+ if(!validWorkEmail(email))throw new Error('A valid Microsoft 365 work email is required.');
  const {data,error}=await db.from('interns').insert({full_name:name,email,intern_code:code||null,active:true,created_by:admin.id}).select('id').single();
  if(error)throw new Error(error.message);
  const sessions=formData.getAll('session_ids').map(String);
@@ -21,7 +23,7 @@ export async function createIntern(formData:FormData){
 export async function saveInternEmail(formData:FormData){
  await requireAdmin();const db=await createClient();
  const id=String(formData.get('id')||'');const email=String(formData.get('email')||'').trim().toLowerCase();
- if(!id||!email||email.length>320||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Enter a valid Microsoft 365 work email.');
+ if(!id||!validWorkEmail(email))throw new Error('Enter a valid Microsoft 365 work email.');
  const {error}=await db.from('interns').update({email}).eq('id',id);
  if(error)throw new Error(error.message);
  revalidatePath('/admin/interns');
@@ -60,6 +62,7 @@ export async function saveLocation(formData:FormData){
 export async function correctAttendance(formData:FormData){
  const db=await createClient();await requireAdmin();
  const id=String(formData.get('attendance_id'));const reason=String(formData.get('reason')||'').trim();
+ if(!reason)throw new Error('A correction reason is required.');
  const {data:before,error:readError}=await db.from('attendance').select('*').eq('id',id).single();
  if(readError)throw new Error(readError.message);
  const checkedIn=String(formData.get('checked_in_at')||'')||null;const checkedOut=String(formData.get('checked_out_at')||'')||null;
