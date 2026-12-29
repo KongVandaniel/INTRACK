@@ -11,6 +11,7 @@ const messages:Record<string,string>={
   'invite-failed':'The invitation could not be created. Check the existing account and Auth email settings.',
   'invite-revoke-failed':'The invitation could not be revoked.',
   'admin-update-failed':'The administrator status could not be changed.',
+  'admin-role-conflict':'This account still has an active Intern record. Deactivate the Intern account first, then reactivate Administrator access.',
   'transfer-invalid':'Complete every ownership-transfer confirmation field.',
   'transfer-failed':'Ownership was not transferred. The selected account may no longer be active, or one of the confirmations did not match.',
 };
@@ -88,7 +89,7 @@ export default async function AdministratorsPage({
           <div style={{display:'grid',gap:12,fontSize:13}}>
             <div><strong>Owner</strong><div className="subtle" style={{fontSize:12}}>Can invite, activate or deactivate administrators, revoke invitations and transfer ownership after fresh Google verification.</div></div>
             <div><strong>Administrator</strong><div className="subtle" style={{fontSize:12}}>Can manage interns, attendance, schedules, office location, leave requests and reports. Cannot manage administrator accounts.</div></div>
-            <div><strong>Identity verification</strong><div className="subtle" style={{fontSize:12}}>Each invited person must use Google with the exact invited email. Password creation is not part of the admin invitation flow.</div></div>
+            <div><strong>Identity verification</strong><div className="subtle" style={{fontSize:12}}>Each invited person must use Google with the exact invited email. One Google identity can have only one active role: Administrator or Intern. Deactivate the current role before switching.</div></div>
           </div>
         </section>
       </div>
