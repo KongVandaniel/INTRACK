@@ -13,7 +13,7 @@ export async function createIntern(formData:FormData){
  const email=String(formData.get('email')||'').trim().toLowerCase();
  const code=String(formData.get('intern_code')||'').trim();
  if(!name)throw new Error('Intern name is required.');
- if(!validWorkEmail(email))throw new Error('A valid Microsoft 365 work email is required.');
+ if(!validWorkEmail(email))throw new Error('A valid intern Gmail address is required.');
  const {data,error}=await db.from('interns').insert({full_name:name,email,intern_code:code||null,active:true,created_by:admin.id}).select('id').single();
  if(error)throw new Error(error.message);
  const sessions=formData.getAll('session_ids').map(String);
@@ -23,7 +23,7 @@ export async function createIntern(formData:FormData){
 export async function saveInternEmail(formData:FormData){
  await requireAdmin();const db=await createClient();
  const id=String(formData.get('id')||'');const email=String(formData.get('email')||'').trim().toLowerCase();
- if(!id||!validWorkEmail(email))throw new Error('Enter a valid Microsoft 365 work email.');
+ if(!id||!validWorkEmail(email))throw new Error('Enter a valid intern Gmail address.');
  const {error}=await db.from('interns').update({email}).eq('id',id);
  if(error)throw new Error(error.message);
  revalidatePath('/admin/interns');
