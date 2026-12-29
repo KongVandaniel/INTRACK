@@ -211,7 +211,8 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
         element.addEventListener('gmp-error',()=>{
           setStatus('Google Places rejected the request. Check Places API (New), key restrictions and Demo Key eligibility.');
         });
-        autocompleteContainer.current.replaceChildren(element);
+        // This host is intentionally empty in React; append the Google custom element imperatively.
+        autocompleteContainer.current.appendChild(element);
         autocomplete.current=element;
 
         const syncBias=()=>{
@@ -264,9 +265,16 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
         <>
           <div>
             <label className="label">Search for the office</label>
-            <div ref={autocompleteContainer} className="location-autocomplete" aria-label="Search Google Maps places">
-              {!placesReady && !mapError ? <div className="field" style={{color:'#64748b'}}>Loading Google Places search…</div> : null}
-            </div>
+            <div
+              ref={autocompleteContainer}
+              className="location-autocomplete"
+              aria-label="Search Google Maps places"
+            />
+            {!placesReady && !mapError ? (
+              <div className="field" style={{color:'#64748b',marginTop:8}}>
+                Loading Google Places search…
+              </div>
+            ) : null}
             <p className="subtle" style={{fontSize:11,margin:'6px 0 0'}}>Search for a business or address in Cambodia, then select a suggestion to move the office pin.</p>
           </div>
           <div className="office-map" ref={mapElement} aria-label="Google Maps office location picker">
