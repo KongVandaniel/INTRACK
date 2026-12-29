@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {ArrowLeft,ShieldCheck} from 'lucide-react';
 import {GoogleSignInButton} from '@/components/google-sign-in-button';
+import {IntrackLogo} from '@/components/intrack-logo';
 
 export default async function AdminLogin({
   searchParams,
@@ -11,7 +12,7 @@ export default async function AdminLogin({
   return (
     <main className="attendance-wrap">
       <section className="attendance-card" style={{maxWidth:440}}>
-        <div className="brand-mark" style={{margin:'0 auto 18px',width:46,height:46}}>I</div>
+        <div style={{display:'flex',justifyContent:'center',marginBottom:18}}><IntrackLogo/></div>
         <div style={{textAlign:'center'}}>
           <div className="page-title">Administrator sign in</div>
           <p className="subtle" style={{marginTop:8}}>Secure access for Owner-approved Google accounts.</p>
