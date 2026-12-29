@@ -111,7 +111,7 @@ export default async function CalendarPage({
         <button className="btn btn-primary"><Filter size={14}/> Apply filter</button>
       </form>
 
-      {internId&&(
+      {internId&&selectedIntern&&(
         <section className="card" style={{marginBottom:16}}>
           <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}>
             <div>
