@@ -3,46 +3,89 @@
 import {useEffect,useRef,useState} from 'react';
 import {ExternalLink,LoaderCircle,MapPin} from 'lucide-react';
 
-declare global { interface Window { google?: any } }
+declare global {
+  interface Window {
+    google?: any;
+    __intrackGoogleMapsLoad?: Promise<void>;
+  }
+}
+
 type Point={lat:number;lng:number};
 
 export function LocationForm({action,location}:{action:(data:FormData)=>Promise<void>;location:any}) {
   const apiKey=process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY||'';
-  const [point,setPoint]=useState<Point|null>(location?{lat:Number(location.latitude),lng:Number(location.longitude)}:null);
+  const [point,setPoint]=useState<Point|null>(()=>location?{lat:Number(location.latitude),lng:Number(location.longitude)}:null);
   const [ready,setReady]=useState(false);
+  const [mapReady,setMapReady]=useState(false);
   const [placesReady,setPlacesReady]=useState(false);
   const [status,setStatus]=useState('');
   const [searching,setSearching]=useState(false);
   const [mapError,setMapError]=useState(false);
+
   const mapElement=useRef<HTMLDivElement>(null);
   const autocompleteContainer=useRef<HTMLDivElement>(null);
   const map=useRef<any>(null);
   const marker=useRef<any>(null);
+  const MarkerConstructor=useRef<any>(null);
   const autocomplete=useRef<any>(null);
 
+  // Load the Maps JavaScript API once, and wait for the Maps library itself
+  // before rendering the map. This avoids a race where window.google.maps
+  // exists while the Map constructor is not ready yet.
   useEffect(()=>{
     if(!apiKey)return;
-    if(window.google?.maps){setReady(true);return;}
-    let script=document.getElementById('intrack-google-maps') as HTMLScriptElement|null;
-    const handleLoad=()=>setReady(true);
-    const handleError=()=>{
-      setMapError(true);
-      setStatus('Google Maps could not load. Check the API key, Maps JavaScript API and website referrer restrictions.');
+    let cancelled=false;
+
+    const ensureScript=()=>new Promise<void>((resolve,reject)=>{
+      if(window.google?.maps?.importLibrary){
+        resolve();
+        return;
+      }
+      if(window.__intrackGoogleMapsLoad){
+        window.__intrackGoogleMapsLoad.then(resolve,reject);
+        return;
+      }
+
+      window.__intrackGoogleMapsLoad=new Promise<void>((loadResolve,loadReject)=>{
+        let script=document.getElementById('intrack-google-maps') as HTMLScriptElement|null;
+        const handleLoad=()=>{
+          if(window.google?.maps?.importLibrary)loadResolve();
+          else loadReject(new Error('Google Maps loaded without importLibrary.'));
+        };
+        const handleError=()=>loadReject(new Error('Google Maps script failed to load.'));
+
+        if(!script){
+          script=document.createElement('script');
+          script.id='intrack-google-maps';
+          script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(apiKey)+'&v=weekly';
+          script.async=true;
+          script.defer=true;
+        }
+        script.addEventListener('load',handleLoad,{once:true});
+        script.addEventListener('error',handleError,{once:true});
+        if(!script.isConnected)document.head.appendChild(script);
+        else if(window.google?.maps?.importLibrary)handleLoad();
+      });
+
+      window.__intrackGoogleMapsLoad.then(resolve,reject);
+    });
+
+    const load=async()=>{
+      try{
+        await ensureScript();
+        await window.google.maps.importLibrary('maps');
+        if(!cancelled)setReady(true);
+      }catch(error){
+        console.error('INTRACK Google Maps failed to initialize:',error);
+        if(!cancelled){
+          setMapError(true);
+          setStatus('Google Maps could not load. Check the API key, enabled APIs and website referrer restrictions.');
+        }
+      }
     };
-    if(!script){
-      script=document.createElement('script');
-      script.id='intrack-google-maps';
-      script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(apiKey)+'&v=weekly';
-      script.async=true;
-      script.defer=true;
-      document.head.appendChild(script);
-    }
-    script.addEventListener('load',handleLoad);
-    script.addEventListener('error',handleError);
-    return()=>{
-      script?.removeEventListener('load',handleLoad);
-      script?.removeEventListener('error',handleError);
-    };
+
+    void load();
+    return()=>{cancelled=true;};
   },[apiKey]);
 
   function updatePin(position:any,message:string) {
@@ -53,8 +96,8 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
     if(!Number.isFinite(selected.lat)||!Number.isFinite(selected.lng))return;
 
     setPoint(selected);
-    if(!marker.current&&window.google?.maps){
-      const newMarker=new window.google.maps.Marker({
+    if(!marker.current&&MarkerConstructor.current){
+      const newMarker=new MarkerConstructor.current({
         map:map.current,
         position:selected,
         draggable:true,
@@ -72,29 +115,59 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
     setStatus(message);
   }
 
+  // Initialize the map only after the Maps and Marker libraries are available.
   useEffect(()=>{
     if(!ready||!mapElement.current||!window.google?.maps||map.current)return;
-    const maps=window.google.maps;
-    const center=point?{lat:point.lat,lng:point.lng}:{lat:13.3633,lng:103.8564};
-    const instance=new maps.Map(mapElement.current,{
-      center,
-      zoom:point?16:12,
-      mapTypeControl:false,
-      streetViewControl:false,
-      fullscreenControl:true,
-      clickableIcons:false,
-      gestureHandling:'cooperative'
-    });
-    map.current=instance;
+    let cancelled=false;
+    let clickListener:any=null;
 
-    if(point)updatePin(center,'Current registered office location. Drag the pin to adjust it.');
-    instance.addListener('click',(event:any)=>{
-      if(event.latLng)updatePin(event.latLng,'Office pin selected. Save the location to apply the attendance geofence.');
-    });
+    const initialize=async()=>{
+      try{
+        const [mapsLibrary,markerLibrary]=await Promise.all([
+          window.google.maps.importLibrary('maps'),
+          window.google.maps.importLibrary('marker')
+        ]);
+        if(cancelled||!mapElement.current)return;
+        MarkerConstructor.current=markerLibrary.Marker;
+        const center=point?{lat:point.lat,lng:point.lng}:{lat:13.3633,lng:103.8564};
+        const instance=new mapsLibrary.Map(mapElement.current,{
+          center,
+          zoom:point?16:12,
+          mapTypeControl:false,
+          streetViewControl:false,
+          fullscreenControl:true,
+          clickableIcons:false,
+          gestureHandling:'cooperative'
+        });
+        map.current=instance;
+        clickListener=instance.addListener('click',(event:any)=>{
+          if(event.latLng)updatePin(event.latLng,'Office pin selected. Save the location to apply the attendance geofence.');
+        });
+        if(point)updatePin(center,'Current registered office location. Drag the pin to adjust it.');
+        if(!cancelled)setMapReady(true);
+      }catch(error){
+        console.error('INTRACK map initialization failed:',error);
+        if(!cancelled){
+          setMapError(true);
+          setStatus('The map could not be initialized. Check that Maps JavaScript API is enabled for this key.');
+        }
+      }
+    };
+
+    void initialize();
+    return()=>{
+      cancelled=true;
+      clickListener?.remove?.();
+      map.current=null;
+      marker.current=null;
+      MarkerConstructor.current=null;
+      setMapReady(false);
+    };
   },[ready]);
 
+  // Add Google's current Place Autocomplete widget once the map is ready.
   useEffect(()=>{
-    if(!ready||!map.current||!autocompleteContainer.current||!window.google?.maps||autocomplete.current)return;
+    if(!mapReady||!map.current||!autocompleteContainer.current||!window.google?.maps||autocomplete.current)return;
     let cancelled=false;
     let element:any=null;
     let boundsListener:any=null;
@@ -106,24 +179,20 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
       setStatus('');
       try{
         const place=prediction.toPlace();
-        await place.fetchFields({
-          fields:['displayName','formattedAddress','location','viewport']
-        });
+        await place.fetchFields({fields:['displayName','formattedAddress','location','viewport']});
         if(!place.location){
-          setStatus('Google returned this place without a map location. Try a nearby street or business result.');
+          setStatus('Google returned this place without a map location. Try another search result.');
           return;
         }
-
         updatePin(place.location,place.formattedAddress||place.displayName||'Location selected. Drag the pin to fine-tune it.');
-        if(place.viewport){
-          map.current.fitBounds(place.viewport);
-        }else{
+        if(place.viewport)map.current.fitBounds(place.viewport);
+        else{
           map.current.setCenter(place.location);
           map.current.setZoom(17);
         }
       }catch(error){
         console.error('INTRACK place search failed:',error);
-        setStatus('Place search failed. Check that Places API (New) is available for this Google Maps key, then try again.');
+        setStatus('Place search failed. Check that Places API (New) is enabled and allowed for this key.');
       }finally{
         setSearching(false);
       }
@@ -139,19 +208,26 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
         element.style.width='100%';
         element.style.display='block';
         element.addEventListener('gmp-select',handlePlaceSelect);
+        element.addEventListener('gmp-error',()=>{
+          setStatus('Google Places rejected the request. Check Places API (New), key restrictions and Demo Key eligibility.');
+        });
         autocompleteContainer.current.replaceChildren(element);
         autocomplete.current=element;
 
-        boundsListener=map.current.addListener('bounds_changed',()=>{
-          const bounds=map.current?.getBounds();
-          if(bounds&&autocomplete.current)autocomplete.current.locationBias=bounds;
-        });
-        const initialBounds=map.current.getBounds();
-        if(initialBounds)element.locationBias=initialBounds;
-        setPlacesReady(true);
+        const syncBias=()=>{
+          try{
+            const bounds=map.current?.getBounds();
+            if(bounds&&autocomplete.current)autocomplete.current.locationBias=bounds.toJSON();
+          }catch(error){
+            console.debug('INTRACK autocomplete bias could not be updated:',error);
+          }
+        };
+        boundsListener=map.current.addListener('bounds_changed',syncBias);
+        syncBias();
+        if(!cancelled)setPlacesReady(true);
       }catch(error){
         console.error('INTRACK Places library failed to load:',error);
-        setStatus('Google Maps loaded, but Places search could not start. Enable Places API (New) for this key and check its restrictions.');
+        if(!cancelled)setStatus('Google Maps loaded, but Places search could not start. Enable Places API (New) for this key.');
       }
     };
 
@@ -159,11 +235,14 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
     return()=>{
       cancelled=true;
       boundsListener?.remove?.();
-      if(element)element.removeEventListener('gmp-select',handlePlaceSelect);
-      element?.remove?.();
+      if(element){
+        element.removeEventListener('gmp-select',handlePlaceSelect);
+        element.remove();
+      }
       autocomplete.current=null;
+      setPlacesReady(false);
     };
-  },[ready]);
+  },[mapReady]);
 
   function changeCoordinate(which:'lat'|'lng',value:string){
     const n=Number(value);
@@ -186,9 +265,7 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
           <div>
             <label className="label">Search for the office</label>
             <div ref={autocompleteContainer} className="location-autocomplete" aria-label="Search Google Maps places">
-              {!placesReady && !mapError ? (
-                <div className="field" style={{color:'#64748b'}}>Loading Google Places search…</div>
-              ) : null}
+              {!placesReady && !mapError ? <div className="field" style={{color:'#64748b'}}>Loading Google Places search…</div> : null}
             </div>
             <p className="subtle" style={{fontSize:11,margin:'6px 0 0'}}>Search for a business or address in Cambodia, then select a suggestion to move the office pin.</p>
           </div>
