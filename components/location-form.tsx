@@ -48,7 +48,14 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
       if(!position)return;
       const selected={lat:Number(position.lat()),lng:Number(position.lng())};
       setPoint(selected);
-      if(!marker.current)marker.current=new maps.Marker({map:instance,draggable:true,title:'INTRACK office'});
+      if(!marker.current){
+        marker.current=new maps.Marker({map:instance,draggable:true,title:'INTRACK office'});
+        marker.current.addListener('dragend',()=>{
+          const dragged=marker.current.getPosition();
+          setPoint({lat:Number(dragged.lat()),lng:Number(dragged.lng())});
+          setStatus('Office pin moved. Save the location to apply the attendance geofence.');
+        });
+      }
       marker.current.setPosition(selected);
       instance.panTo(selected);
       setStatus('Office pin selected. Save the location to apply the attendance geofence.');
