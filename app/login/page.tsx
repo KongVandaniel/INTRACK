@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {GoogleSignInButton} from '@/components/google-sign-in-button';
 import {ShieldCheck} from 'lucide-react';
+import {IntrackLogo} from '@/components/intrack-logo';
 
 export const dynamic='force-dynamic';
 
@@ -25,7 +26,7 @@ export default async function LoginPage({
   return (
     <main className="attendance-wrap">
       <section className="attendance-card" style={{maxWidth:440}}>
-        <div className="attendance-logo"><span className="brand-mark">I</span> INTRACK</div>
+        <div className="attendance-logo"><IntrackLogo/></div>
         <p className="subtle" style={{textAlign:'center',margin:'8px 0 26px'}}>Secure workforce access</p>
         {error==='not-authorized'&&<div className="notice notice-error" style={{marginBottom:16}}>This Google account is not linked to an active INTRACK user. Ask an administrator to register your email first.</div>}
         {error==='oauth'&&<div className="notice notice-error" style={{marginBottom:16}}>Google sign-in could not be completed. Please try again.</div>}
