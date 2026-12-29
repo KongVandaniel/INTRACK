@@ -185,7 +185,7 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
         <p className="subtle" style={{fontSize:11,margin:'6px 0 0'}}>Search for a business or address in Cambodia, then select a suggestion to move the office pin.</p>
       </div>
       <div className="office-map" ref={mapElement} aria-label="Google Maps office location picker">
-        {!ready&&!mapError&&<div className="office-map-loading"><LoaderCircle size={18} className="animate-spin'}/> Loading Google Maps…</div>}
+        {!ready&&!mapError&&<div className="office-map-loading"><LoaderCircle size={18} className="animate-spin"}/> Loading Google Maps…</div>}
       </div>
       <div className="notice notice-info" style={{fontSize:12}}>Click the map to place the office pin, or drag the marker to refine it. The existing 1,000 m geofence remains unchanged.</div>
       <div className="subtle" style={{fontSize:12}}>{point?'Selected coordinates: '+point.lat.toFixed(6)+', '+point.lng.toFixed(6):'Choose the exact office location on the map.'}</div>
