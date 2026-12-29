@@ -24,3 +24,225 @@
 .leave-date-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:900px){.intern-dashboard-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.intern-session-row{align-items:stretch;flex-direction:column}.intern-session-row .btn{width:100%}.leave-date-grid{grid-template-columns:1fr}.office-map{height:300px;min-height:260px}.mini-chart{gap:5px}}
+
+
+/* INTRACK identity refresh: restrained yellow, charcoal and warm neutrals */
+:root{
+  --ink:#191919;
+  --muted:#6f706d;
+  --line:#e6e4dc;
+  --blue:#e2b500;
+  --bg:#f6f6f3;
+  --white:#ffffff;
+  --yellow:#f2c500;
+  --yellow-soft:#fff7d6;
+  --charcoal:#171717;
+}
+html{scroll-padding-top:132px}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  font-size:14px;
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button,input,select,textarea{font-family:inherit}
+.sidebar,.mobile-nav{display:none!important}
+.main{margin-left:0!important;min-height:calc(100vh - 120px)}
+.content{width:100%;max-width:1540px;margin:0 auto;padding:30px clamp(16px,3vw,42px) 44px}
+.workspace-header{
+  position:sticky;
+  top:0;
+  z-index:50;
+  color:#fff;
+  background:#171717;
+  border-bottom:1px solid #2b2b2b;
+  box-shadow:0 5px 20px #00000012;
+}
+.workspace-brandbar{
+  min-height:64px;
+  max-width:1580px;
+  margin:0 auto;
+  padding:0 clamp(16px,3vw,34px);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.workspace-brand-link{display:inline-flex;align-items:center;flex:0 0 auto}
+.intrack-brand{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  color:#fff;
+  font-size:19px;
+  font-weight:800;
+  letter-spacing:.11em;
+  line-height:1;
+}
+.intrack-brand-mark{width:39px;height:36px;color:var(--yellow);display:block;flex:0 0 auto}
+.workspace-account{display:flex;align-items:center;gap:11px;min-width:0}
+.workspace-role{
+  color:#f4cf36;
+  border:1px solid #5b4d19;
+  background:#29240f;
+  padding:5px 8px;
+  border-radius:5px;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.13em;
+}
+.workspace-avatar{
+  width:32px;height:32px;flex:0 0 32px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:var(--yellow);color:#161616;
+  font-size:13px;font-weight:800;
+}
+.workspace-account-name{
+  max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#e5e5e5;font-size:12px;font-weight:600;
+}
+.workspace-signout{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:8px 11px;border:1px solid #414141;border-radius:7px;
+  color:#eeeeee;background:transparent;font-size:11px;font-weight:650;
+  transition:background .15s ease,border-color .15s ease;
+}
+.workspace-signout:hover{background:#292929;border-color:#666}
+.workspace-nav-scroll{
+  overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:none;border-top:1px solid #2d2d2d;
+}
+.workspace-nav-scroll::-webkit-scrollbar{display:none}
+.workspace-nav{
+  max-width:1580px;min-width:max-content;margin:0 auto;
+  padding:0 clamp(10px,2.3vw,28px);
+  display:flex;align-items:stretch;gap:3px;
+}
+.workspace-link{
+  min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 13px;border-bottom:3px solid transparent;margin-bottom:-1px;
+  color:#c5c5c5;font-size:11px;font-weight:650;white-space:nowrap;
+  transition:color .15s ease,background .15s ease,border-color .15s ease;
+}
+.workspace-link:hover{color:#fff;background:#242424}
+.workspace-link.active{
+  color:#fff;border-bottom-color:var(--yellow);background:#222;
+}
+.workspace-link.active svg{color:var(--yellow)}
+.workspace-link:focus-visible,.workspace-signout:focus-visible,.workspace-brand-link:focus-visible{
+  outline:2px solid var(--yellow);outline-offset:2px;
+}
+.page-title{font-size:clamp(22px,2vw,27px);letter-spacing:-.035em;font-weight:720;color:#171717}
+.section-title{margin:0;font-size:17px;font-weight:720;letter-spacing:-.025em;color:#1a1a1a}
+.subtle{color:var(--muted)}
+.card{
+  background:#fff;border:1px solid var(--line);border-radius:11px;padding:20px;
+  box-shadow:0 2px 7px #17171706;
+}
+.stat-value{font-size:30px;font-weight:750;letter-spacing:-.045em;color:#171717}
+.grid-stats{gap:14px}
+.grid-stats>.card{border-top:2px solid #e8c52d}
+.btn{border-radius:8px;font-weight:650;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.btn-primary{background:var(--yellow);color:#171717}
+.btn-primary:hover{background:#dfb400;color:#171717}
+.btn-secondary{background:#fff;border:1px solid #dcdad2;color:#292929}
+.btn-secondary:hover{background:#faf8ef;border-color:#d9bc42}
+.btn-danger{background:#fff1f0;color:#ad3731}
+.field{border-color:#dcdad2;border-radius:8px;color:#171717}
+.field:focus{border-color:#d2aa00;box-shadow:0 0 0 3px #fdf1b7}
+.label{color:#484844}
+th{background:#f7f7f3;color:#70716d}
+td{color:#343431}
+tr:hover td{background:#fffdf5}
+.pill-blue{background:#fff3bd;color:#6b5200}
+.notice-info{background:#fff8dc;color:#604d0c}
+.calendar-view{color:#8a6900}
+.calendar-cell:hover{border-color:#e0c44f;background:#fffdf3}
+.marker-blue{background:#d9b300}
+.session-option.selected{border-color:#d8b300;background:#fff9df;box-shadow:0 0 0 2px #fff0a8}
+.big-action{background:var(--yellow);color:#171717}
+.big-action:hover:not(:disabled){background:#dfb400}
+.attendance-wrap{background:radial-gradient(circle at top right,#fff3bf 0,transparent 36%),#f7f7f4}
+.attendance-step{color:#6f706d}
+.attendance-logo{color:#171717}
+
+/* Overview attendance chart */
+.attendance-chart-card{margin-top:18px;padding:22px 22px 17px}
+.attendance-chart-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.chart-period{
+  flex:0 0 auto;border:1px solid #ead98a;background:#fff9df;color:#685100;
+  border-radius:5px;padding:6px 9px;font-size:9px;font-weight:800;letter-spacing:.12em;
+}
+.attendance-chart-wrap{width:100%;overflow:hidden;margin-top:12px}
+.attendance-chart-svg{display:block;width:100%;height:auto;min-height:180px;overflow:visible}
+.chart-grid-line{stroke:#e9e8e2;stroke-width:1}
+.chart-axis-label{fill:#8a8b86;font-size:10px;font-family:"Segoe UI",Arial,sans-serif}
+.chart-day-label{fill:#4c4d49;font-size:11px;font-weight:650;font-family:"Segoe UI",Arial,sans-serif}
+.chart-date-label{fill:#979892;font-size:9px;font-family:"Segoe UI",Arial,sans-serif}
+.chart-value-label{fill:#343430;font-size:10px;font-weight:700;font-family:"Segoe UI",Arial,sans-serif}
+.chart-segment-present{fill:#f2c500}
+.chart-segment-late{fill:#353535}
+.chart-segment-incomplete{fill:#999a95}
+.chart-segment-absent{fill:#deded8}
+.attendance-chart-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:6px}
+.chart-legend{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.chart-legend>span{display:inline-flex;align-items:center;gap:6px;color:#696a65;font-size:10px}
+.legend-dot{width:8px;height:8px;border-radius:2px;display:inline-block}
+.legend-present{background:#f2c500}
+.legend-late{background:#353535}
+.legend-incomplete{background:#999a95}
+.legend-absent{background:#deded8;border:1px solid #c9c9c2}
+.chart-total{color:#454640;font-size:11px;font-weight:700}
+.chart-empty-note{margin:12px 0 0;color:#85867f;font-size:11px}
+
+/* Responsive top navigation and page layouts */
+@media(max-width:1080px){
+  .workspace-link{padding:0 10px;gap:6px;font-size:10px}
+  .workspace-link svg{width:15px;height:15px}
+  .content{padding-top:25px}
+}
+@media(max-width:760px){
+  .workspace-brandbar{min-height:58px;padding:0 16px;gap:12px}
+  .intrack-brand{font-size:17px;gap:8px;letter-spacing:.09em}
+  .intrack-brand-mark{width:34px;height:32px}
+  .workspace-account{gap:8px}
+  .workspace-account-name{max-width:130px;font-size:11px}
+  .workspace-role{padding:4px 6px;font-size:8px}
+  .workspace-avatar{width:29px;height:29px;flex-basis:29px}
+  .workspace-signout{padding:7px 8px}
+  .workspace-signout span{display:none}
+  .workspace-nav{padding:0 9px;gap:1px}
+  .workspace-link{min-height:45px;padding:0 11px;font-size:10px}
+  .main{padding-bottom:0!important}
+  .content{padding:22px 16px 34px}
+  .grid-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .admin-grid{grid-template-columns:1fr}
+  .card{padding:16px}
+  .attendance-chart-card{padding:17px 14px 14px}
+  .attendance-chart-svg{min-height:150px}
+}
+@media(max-width:480px){
+  .workspace-brandbar{min-height:55px}
+  .workspace-account-name,.workspace-role{display:none}
+  .workspace-signout{padding:7px;border-radius:7px}
+  .workspace-link{padding:0 10px;font-size:10px}
+  .workspace-link svg{width:14px;height:14px}
+  .content{padding:19px 12px 28px}
+  .grid-stats{gap:8px}
+  .grid-stats>.card{padding:13px}
+  .stat-value{font-size:25px}
+  .attendance-chart-card{padding:15px 11px 12px}
+  .chart-legend{gap:9px}
+  .chart-legend>span{font-size:9px}
+  .chart-period{font-size:8px;padding:5px 7px}
+}
+@media(min-width:1500px){
+  .content{padding-left:42px;padding-right:42px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
