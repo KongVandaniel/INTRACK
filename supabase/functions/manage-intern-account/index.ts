@@ -61,15 +61,22 @@ Deno.serve(async(req:Request)=>{
   const {error:updateError}=await adminClient.from("interns")
    .update({active,updated_at:new Date().toISOString()})
    .eq("id",internId);
-  if(updateError)return json({error:"Could not update the intern access status."},500,headers);
-
-  if(!active&&intern.auth_user_id){
-   const {error:deleteError}=await adminClient.auth.admin.deleteUser(intern.auth_user_id);
-   if(deleteError){
-    return json({error:"The intern is inactive in INTRACK, but the linked Google login could not be removed. Retry account cleanup or contact the Owner."},500,headers);
+  if(updateError){
+   if(updateError.code==="P0001"&&/active administrator account/i.test(updateError.message)){
+    return json({ok:false,code:"active-role-conflict",error:updateError.message},200,headers);
    }
+   return json({error:"Could not update the intern access status."},500,headers);
   }
-  return json({ok:true,active,identityRemoved:!active&&!!intern.auth_user_id},200,headers);
+
+  // Keep the Google Auth identity. Removing it here can cascade-delete a linked
+  // (inactive) administrator record because admins.auth_user_id references auth.users.
+  // The inactive intern row itself blocks all INTRACK access; the Auth account
+  // does not grant access without an active application role.
+  return json({
+   ok:true,
+   active,
+   identityRetained:!active&&!!intern.auth_user_id,
+  },200,headers);
  }catch{
   return json({error:"The intern account update could not be processed."},500,headers);
  }
