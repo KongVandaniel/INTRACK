@@ -3,7 +3,7 @@
 import {revalidatePath} from 'next/cache';
 import {redirect} from 'next/navigation';
 import {requireAdmin} from '@/lib/auth';
-import {createClient} from '@/lib/supabase/server';
+import {createClient} from '@/lib/supabase/server';\nimport {headers} from 'next/headers';
 
 function ownerOnly(role:string){
   if(role!=='owner')redirect('/admin');
