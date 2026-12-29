@@ -1,9 +1,10 @@
 'use server';
 import {revalidatePath} from 'next/cache';
+import {redirect} from 'next/navigation';
 import {requireAdmin} from '@/lib/auth';
 import {createClient} from '@/lib/supabase/server';
 
-const validWorkEmail=(value:string)=>value.length<=320&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const validWorkEmail=(value:string)=>value.length<=320&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
 
 export async function createIntern(formData:FormData){
  const {admin}=await requireAdmin();const db=await createClient();
@@ -15,7 +16,10 @@ export async function createIntern(formData:FormData){
  if(!name)throw new Error('Intern name is required.');
  if(!validWorkEmail(email))throw new Error('A valid intern Gmail address is required.');
  const {data,error}=await db.from('interns').insert({full_name:name,email,intern_code:code||null,active:true,created_by:admin.id}).select('id').single();
- if(error)throw new Error(error.message);
+ if(error){
+  if(error.code==='P0001'&&/active administrator account/i.test(error.message))redirect('/admin/interns?error=role-conflict');
+  throw new Error(error.message);
+ }
  const sessions=formData.getAll('session_ids').map(String);
  if(sessions.length){const {error:assignError}=await db.from('intern_session_assignments').insert(sessions.map(session_id=>({intern_id:data.id,session_id,active:true})));if(assignError)throw new Error(assignError.message);}
  revalidatePath('/admin/interns');revalidatePath('/attendance');
@@ -25,7 +29,10 @@ export async function saveInternEmail(formData:FormData){
  const id=String(formData.get('id')||'');const email=String(formData.get('email')||'').trim().toLowerCase();
  if(!id||!validWorkEmail(email))throw new Error('Enter a valid intern Gmail address.');
  const {error}=await db.from('interns').update({email}).eq('id',id);
- if(error)throw new Error(error.message);
+ if(error){
+  if(error.code==='P0001'&&/active administrator account/i.test(error.message))redirect('/admin/interns?error=role-conflict');
+  throw new Error(error.message);
+ }
  revalidatePath('/admin/interns');
 }
 export async function toggleIntern(formData:FormData){
@@ -34,8 +41,10 @@ export async function toggleIntern(formData:FormData){
  const id=String(formData.get('id')||'');
  const currentActive=String(formData.get('active'))==='true';
  if(!id)throw new Error('An intern record is required.');
- const {error}=await db.functions.invoke('manage-intern-account',{body:{internId:id,active:!currentActive}});
+ const {data,error}=await db.functions.invoke('manage-intern-account',{body:{internId:id,active:!currentActive}});
  if(error)throw new Error('Could not update the intern login. '+error.message);
+ if(data?.code==='active-role-conflict')redirect('/admin/interns?error=role-conflict');
+ if(!data?.ok)throw new Error(data?.error||'Could not update the intern access status.');
  revalidatePath('/admin/interns');revalidatePath('/admin');revalidatePath('/intern');
 }
 export async function saveAssignments(formData:FormData){
