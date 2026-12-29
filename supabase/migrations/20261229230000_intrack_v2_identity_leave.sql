@@ -262,7 +262,7 @@ begin
     raise exception 'Your intern account is inactive or not registered.';
   end if;
 
-  if exists (
+  if p_action = 'check_in' and exists (
     select 1 from public.leave_requests lr
     where lr.intern_id = v_intern.id
       and lr.status = 'approved'
@@ -417,6 +417,17 @@ begin
     coalesce(nullif(v_note,''),case when p_approve then 'Approved by administrator' else 'Rejected by administrator' end),
     v_before,v_after
   );
+
+  if p_approve then
+    update public.attendance a
+       set status = 'excused', updated_at = now()
+     where a.intern_id = v_request.intern_id
+       and a.attendance_date between v_request.start_date and v_request.end_date
+       and (cardinality(v_request.session_ids) = 0 or a.session_id = any(v_request.session_ids))
+       and a.status = 'absent'
+       and a.checked_in_at is null
+       and a.checked_out_at is null;
+  end if;
 end;
 $$;
 revoke all on function public.review_leave_request(uuid,boolean,text) from public, anon;
