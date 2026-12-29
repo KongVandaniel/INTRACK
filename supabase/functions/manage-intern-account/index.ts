@@ -27,7 +27,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"Method not allowed."},405,headers);
  try{
   const authorization=req.headers.get("Authorization")??"";
-  const accessToken=authorization.replace(/^Bearer\\s+/i,"").trim();
+  const accessToken=authorization.replace(/^Bearer\s+/i,"").trim();
   if(!accessToken)return json({error:"Administrator sign-in required."},401,headers);
   const url=Deno.env.get("SUPABASE_URL");
   const publishableKeys=JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")??"{}");
