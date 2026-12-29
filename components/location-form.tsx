@@ -57,8 +57,7 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
     if(marker.current)marker.current.addListener('dragend',()=>setPin(marker.current.getPosition()));
   },[ready]);
 
-  function searchPlace(event:React.FormEvent<HTMLFormElement>){
-    event.preventDefault();
+  function searchPlace(){
     const address=query.trim();
     if(!address||!window.google?.maps||!map.current){setStatus('Enter a place or address after Google Maps has loaded.');return;}
     setSearching(true);setStatus('');
@@ -85,10 +84,10 @@ export function LocationForm({action,location}:{action:(data:FormData)=>Promise<
   return <form action={action} style={{display:'grid',gap:12}}>
     <div><label className="label">Location name</label><input className="field" name="location_name" defaultValue={location?.location_name||'Main Office'} required/></div>
     {apiKey?<>
-      <div><label className="label">Search for the office</label><form onSubmit={searchPlace} style={{display:'flex',gap:8}}>
+      <div><label className="label">Search for the office</label><div style={{display:'flex',gap:8}}>
         <div style={{position:'relative',flex:1}}><Search size={15} style={{position:'absolute',left:12,top:13,color:'#64748b'}}/><input className="field" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search a business, street or address…" style={{paddingLeft:36}}/></div>
-        <button className="btn btn-secondary" type="submit" disabled={!ready||searching}>{searching?<LoaderCircle size={15} className="animate-spin"/>:'Search'}</button>
-      </form></div>
+        <button className="btn btn-secondary" type="button" onClick={searchPlace} disabled={!ready||searching}>{searching?<LoaderCircle size={15} className="animate-spin"/>:'Search'}</button>
+      </div></div>
       <div className="office-map" ref={mapElement} aria-label="Google Maps office location picker">
         {!ready&&<div className="office-map-loading"><LoaderCircle size={18} className="animate-spin"/> Loading Google Maps…</div>}
       </div>
