@@ -29,9 +29,16 @@ The application role comes from the INTRACK database, never from user-editable G
 6. Add approved test-user Gmail addresses in Google Auth Platform while the app is in Testing mode.
 7. Add `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` to the appropriate Vercel environments and redeploy.
 
-Supabase automatically links a Google identity to an existing Supabase user when the verified email matches. This is important for preserving the two existing administrator user IDs. Test this with each administrator before relying on Google sign-in. Keep the existing password route available until the Google login has been verified.
+Supabase automatically links a Google identity to an existing Supabase user when the verified email matches. This preserves the existing administrator user IDs. Daily Owner, Administrator and Intern sign-in uses Google. Password creation is not part of the administrator invitation or ownership-transfer workflow.
 
-### Intern identity linking
+#### Administrator invitation and ownership
+
+- The Owner creates a pending invitation. New email addresses receive a Supabase verification email; already-registered, verified accounts receive a secure sign-in link to share.
+- The recipient must sign in with Google using the exact invited email and explicitly accept the invitation.
+- The invitation RPC verifies `auth.uid()`, the confirmed email, the Google provider identity, matching invitation user ID and expiry before creating the Administrator record.
+- Ownership transfer requires a fresh Google authentication, a matching active target account and a final review/confirmation step. The database enforces the freshness check and writes the ownership audit record transactionally.
+
+## Intern identity linking
 
 - An administrator pre-registers the intern's full name, unique Gmail address, intern code and assigned sessions.
 - The intern signs in using Google.
