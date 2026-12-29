@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation';
 import {createClient,createInviteClient} from '@/lib/supabase/client';
 import {ArrowRight,CheckCircle2,LoaderCircle,ShieldCheck,UserRoundCheck} from 'lucide-react';
 
-type InviteState='checking'|'signed-out'|'needs-google'|'ready'|'invalid';
+type InviteState='checking'|'signed-out'|'wrong-account'|'needs-google'|'ready'|'invalid';
 
 export function AdminInviteAcceptance({invitedEmail=''}:{invitedEmail?:string}) {
   const router=useRouter();
@@ -20,6 +20,12 @@ export function AdminInviteAcceptance({invitedEmail=''}:{invitedEmail?:string}) 
     const {data:{user},error:userError}=await supabase.auth.getUser();
     if(userError||!user){
       setState('signed-out');
+      return;
+    }
+
+    if(invitedEmail&&user.email?.trim().toLowerCase()!==invitedEmail.trim().toLowerCase()){
+      setEmail(invitedEmail.trim().toLowerCase());
+      setState('wrong-account');
       return;
     }
 
@@ -128,6 +134,14 @@ export function AdminInviteAcceptance({invitedEmail=''}:{invitedEmail?:string}) 
             <div className="notice notice-info">Sign in with the Google account that the Owner invited{invitedEmail?' ('+invitedEmail+')':''}. The invitation remains pending until that exact verified email is used.</div>
             <button type="button" className="btn btn-primary" onClick={continueWithGoogle} disabled={busy} style={{width:'100%',justifyContent:'center',padding:13}}>
               {busy?<LoaderCircle size={16} className="animate-spin"/>:<span aria-hidden="true" style={{fontWeight:800,fontSize:17}}>G</span>} Continue with Google
+            </button>
+          </div>
+        )}
+        {state==='wrong-account'&&(
+          <div style={{display:'grid',gap:14,marginTop:20}}>
+            <div className="notice notice-error">This browser is signed in with a different Google account. The invitation is for <strong>{email}</strong>. Switch accounts to continue.</div>
+            <button type="button" className="btn btn-primary" onClick={continueWithGoogle} disabled={busy} style={{width:'100%',justifyContent:'center',padding:13}}>
+              {busy?<LoaderCircle size={16} className="animate-spin"/>:<span aria-hidden="true" style={{fontWeight:800,fontSize:17}}>G</span>} Switch to invited Google account
             </button>
           </div>
         )}
