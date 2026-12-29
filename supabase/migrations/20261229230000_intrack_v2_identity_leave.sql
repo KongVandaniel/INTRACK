@@ -332,6 +332,13 @@ begin
   values(v_intern.id,p_start_date,p_end_date,v_sessions,v_reason)
   returning id into v_request_id;
 
+  insert into private.leave_request_audit(
+    leave_request_id,actor_intern_id,action,reason,before_data,after_data
+  )
+  select v_request_id,v_intern.id,'submitted','Submitted by intern','{}'::jsonb,to_jsonb(lr)
+  from public.leave_requests lr
+  where lr.id=v_request_id;
+
   return v_request_id;
 end;
 $$;
