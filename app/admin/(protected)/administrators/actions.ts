@@ -14,7 +14,7 @@ export async function inviteAdmin(formData:FormData){
   const {admin}=await requireAdmin();
   ownerOnly(admin.role);
   const email=String(formData.get('email')||'').trim().toLowerCase();
-  if(!email||email.length>320||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+  if(!email||email.length>320||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
     redirect('/admin/administrators?error=invalid-email');
   }
 
@@ -51,7 +51,12 @@ export async function setAdminActive(formData:FormData){
   const targetActive=currentActiveValue!=='true';
   const supabase=await createClient();
   const {error}=await supabase.rpc('owner_set_admin_active',{p_admin_id:adminId,p_active:targetActive});
-  if(error)redirect('/admin/administrators?error=admin-update-failed');
+  if(error){
+    if(error.code==='P0001'&&/active intern account/i.test(error.message)){
+      redirect('/admin/administrators?error=admin-role-conflict');
+    }
+    redirect('/admin/administrators?error=admin-update-failed');
+  }
   revalidatePath('/admin/administrators');
   redirect('/admin/administrators?success=admin-updated');
 }
