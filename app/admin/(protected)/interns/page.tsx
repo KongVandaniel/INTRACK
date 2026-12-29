@@ -2,7 +2,11 @@ import {createClient} from '@/lib/supabase/server';
 import {createIntern,toggleIntern,saveAssignments,saveInternEmail} from '@/app/admin/actions';
 import {UserPlus,Users,Mail} from 'lucide-react';
 export const dynamic='force-dynamic';
-export default async function InternsPage(){
+const pageErrors:Record<string,string>={
+ 'role-conflict':'This Google account already has active Administrator access. Deactivate that administrator account before activating it as an intern.',
+};
+export default async function InternsPage({searchParams}:{searchParams:Promise<{error?:string}>}){
+ const params=await searchParams;
  const db=await createClient();
  const [internResult,sessionResult,assignmentResult]=await Promise.all([
   db.from('interns').select('id,full_name,intern_code,email,active,auth_user_id').order('full_name'),
@@ -14,6 +18,7 @@ export default async function InternsPage(){
  const activeCount=interns.filter((i:any)=>i.active).length;
  return <>
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:12,marginBottom:22,flexWrap:'wrap'}}><div><h1 className="page-title">Interns</h1><p className="subtle" style={{marginTop:6}}>Manage intern records, Google identities and session assignments.</p></div><span className="pill pill-blue">{activeCount} / 20 active</span></div>
+  {params.error&&<div className="notice notice-error" style={{marginBottom:16}}>{pageErrors[params.error]||'The intern account could not be updated.'}</div>}
   <div className="admin-grid"><section className="card"><div style={{fontWeight:700,marginBottom:16,display:'flex',gap:8,alignItems:'center'}}><UserPlus size={17}/> Add an intern</div>
    <form action={createIntern} style={{display:'grid',gap:13}}>
     <div><label className="label">Full name</label><input className="field" name="full_name" required placeholder="e.g. Dara Sok"/></div>
@@ -23,7 +28,7 @@ export default async function InternsPage(){
     <button className="btn btn-primary" disabled={activeCount>=20}><UserPlus size={15}/> Add intern</button>
     {activeCount>=20&&<p className="subtle" style={{fontSize:11,margin:0}}>Deactivate an intern before adding another. Historical accounts remain preserved.</p>}
    </form></section>
-   <section className="card"><div style={{fontWeight:700,marginBottom:8,display:'flex',gap:8,alignItems:'center'}}><Users size={17}/> Google account lifecycle</div><p className="subtle" style={{fontSize:12}}>Pre-register each intern's Gmail address. When the intern signs in with Google, INTRACK links the verified identity to the matching active intern record.</p><div className="notice notice-info" style={{fontSize:12}}>Deactivation blocks access to the intern workspace and attendance actions while preserving attendance history and audit records. The 20-person limit applies only to active interns.</div></section>
+   <section className="card"><div style={{fontWeight:700,marginBottom:8,display:'flex',gap:8,alignItems:'center'}}><Users size={17}/> Google account lifecycle</div><p className="subtle" style={{fontSize:12}}>Pre-register each intern's Gmail address. When the intern signs in with Google, INTRACK links the verified identity to the matching active intern record.</p><div className="notice notice-info" style={{fontSize:12}}>Deactivation blocks INTRACK access and attendance actions while preserving attendance history and the Google identity. Only one active role (Administrator or Intern) is allowed per Google account.</div></section>
   </div>
   <section style={{marginTop:20}}><div style={{fontWeight:700,marginBottom:12}}>Intern directory</div><div className="table-wrap"><table><thead><tr><th>Intern</th><th>Google account</th><th>Session assignments</th><th>Status</th><th>Manage</th></tr></thead><tbody>{interns.map((i:any)=><tr key={i.id}>
    <td><div style={{fontWeight:700}}>{i.full_name}</div><div className="subtle" style={{fontSize:11}}>{i.intern_code||'No ID assigned'}</div></td>
