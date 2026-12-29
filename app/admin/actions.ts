@@ -27,10 +27,13 @@ export async function saveInternEmail(formData:FormData){
  revalidatePath('/admin/interns');
 }
 export async function toggleIntern(formData:FormData){
- await requireAdmin();const db=await createClient();
- const id=String(formData.get('id')||'');const active=String(formData.get('active'))==='true';
- const {error}=await db.from('interns').update({active:!active}).eq('id',id);
- if(error)throw new Error(error.message);
+ await requireAdmin();
+ const db=await createClient();
+ const id=String(formData.get('id')||'');
+ const currentActive=String(formData.get('active'))==='true';
+ if(!id)throw new Error('An intern record is required.');
+ const {error}=await db.functions.invoke('manage-intern-account',{body:{internId:id,active:!currentActive}});
+ if(error)throw new Error('Could not update the intern login. '+error.message);
  revalidatePath('/admin/interns');revalidatePath('/admin');revalidatePath('/intern');
 }
 export async function saveAssignments(formData:FormData){
