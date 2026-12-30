@@ -1425,3 +1425,18 @@ body{background:#0c120e;color:#efeee5}
   .workspace-nav-trigger,.workspace-subnav-link,.dashboard-action-link,.report-status-fill{transition:none}
   .dashboard-action-link:hover{transform:none}
 }
+
+
+/* Match the gold identity on public attendance and shared controls as well */
+.btn-primary{color:#17190f;background:#f4cf25;border-color:#ffdc42}
+.btn-primary:hover:not(:disabled){color:#17190f;background:#ffdc42}
+.pill-blue{color:#f3db7c;background:#39320f}
+.session-option.selected{
+  color:#fff4c5;
+  border-color:#e2bf22;
+  background:#37300f;
+  box-shadow:0 0 0 2px #f4cf2525;
+}
+.big-action{color:#17190f;background:#f4cf25}
+.big-action:hover:not(:disabled){background:#ffdc42}
+.big-action:disabled{color:#aab4a7;background:#344035}
