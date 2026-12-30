@@ -2463,3 +2463,93 @@ body{background:#101010;color:#F2F0E9}
     white-space:normal;
   }
 }
+
+
+/* INTRACK motion system — gentle 450ms page entrances and responsive micro-interactions */
+:root{
+  --motion-duration:450ms;
+  --motion-ease:cubic-bezier(.22,1,.36,1);
+  --motion-stagger:45ms;
+}
+@keyframes intrack-page-enter{
+  from{
+    opacity:0;
+    transform:translate3d(0,12px,0) scale(.99);
+  }
+  to{
+    opacity:1;
+    transform:translate3d(0,0,0) scale(1);
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .shell .content> *{
+    animation:intrack-page-enter var(--motion-duration) var(--motion-ease) both;
+  }
+  .shell .content> *:nth-child(2){animation-delay:var(--motion-stagger)}
+  .shell .content> *:nth-child(3){animation-delay:calc(var(--motion-stagger)*2)}
+  .shell .content> *:nth-child(4){animation-delay:calc(var(--motion-stagger)*3)}
+  .shell .content> *:nth-child(5){animation-delay:calc(var(--motion-stagger)*4)}
+  .shell .content> *:nth-child(6){animation-delay:calc(var(--motion-stagger)*5)}
+  .admin-auth-frame{
+    animation:intrack-page-enter 480ms var(--motion-ease) both;
+  }
+  .attendance-card{
+    animation:intrack-page-enter 460ms var(--motion-ease) both;
+  }
+}
+.shell .workspace-link,
+.shell .workspace-nav-trigger,
+.shell .workspace-subnav-link,
+.shell .workspace-signout,
+.shell .dashboard-action-link,
+.shell .office-location-map-link,
+.shell .report-export-button,
+.shell .session-option,
+.shell .btn,
+.shell .field,
+.shell input,
+.shell select,
+.shell textarea,
+.shell .calendar-cell{
+  transition:
+    color 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms var(--motion-ease);
+}
+.admin-auth-panel .btn-secondary,
+.admin-auth-links a,
+.admin-auth-owner-link{
+  transition:
+    color 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease,
+    box-shadow 260ms ease,
+    transform 260ms var(--motion-ease);
+}
+.shell .btn:hover:not(:disabled),
+.shell .dashboard-action-link:hover,
+.shell .workspace-subnav-link:hover{
+  transform:translateY(-1px);
+}
+.shell .btn:active:not(:disabled),
+.shell .dashboard-action-link:active{
+  transform:translateY(0);
+}
+@media(prefers-reduced-motion:reduce){
+  .shell .content> *,
+  .admin-auth-frame,
+  .attendance-card{
+    animation:none!important;
+  }
+  .shell *,
+  .shell *::before,
+  .shell *::after,
+  .admin-auth-screen *,
+  .attendance-card *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+    animation:none!important;
+  }
+}
