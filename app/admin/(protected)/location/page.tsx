@@ -6,7 +6,7 @@ export const dynamic='force-dynamic';
 export default async function LocationPage(){
  const db=await createClient();
  const {data:location}=await db.from('office_locations').select('*').eq('active',true).maybeSingle();
- return <>
+ return <div className="configuration-page configuration-page--wide">
   <h1 className="page-title">Office location</h1>
   <p className="subtle" style={{marginTop:7,marginBottom:22}}>Choose the workplace on Google Maps. The selected pin is the centre of the attendance geofence.</p>
   <div className="admin-grid">
@@ -16,5 +16,5 @@ export default async function LocationPage(){
    <section className="card"><div style={{fontWeight:700,marginBottom:8}}>Set or update location</div><p className="subtle" style={{fontSize:12,marginTop:0}}>Search the workplace, place or drag the pin, then save. The 1,000 m radius remains enforced by the attendance database.</p><LocationForm action={saveLocation} location={location}/></section>
   </div>
   <div className="notice notice-info" style={{marginTop:18}}>The map is an administrative location picker only. Attendance still uses the browser's current GPS reading and independent server-side distance validation on each check-in and check-out.</div>
- </>;
+ </div>;
 }

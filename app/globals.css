@@ -506,3 +506,188 @@ body{background:var(--bg);color:var(--ink)}
   .shell .content{background:transparent}
   .shell .card{box-shadow:0 6px 18px #00000018}
 }
+
+
+/* Consistent workspace alignment, configuration layouts and refined motion */
+.workspace-brandbar,
+.workspace-nav{
+  width:100%;
+  max-width:1540px;
+}
+.workspace-brandbar{
+  box-sizing:border-box;
+  padding-inline:clamp(16px,3vw,42px);
+}
+.workspace-nav{
+  padding-inline:clamp(16px,3vw,42px);
+}
+.workspace-brand-link{
+  display:inline-flex;
+  align-items:center;
+  justify-self:start;
+  flex:0 0 auto;
+  width:max-content;
+  margin:0;
+  padding:0;
+  transform:none;
+}
+.intrack-brand{
+  width:max-content;
+  white-space:nowrap;
+  flex:0 0 auto;
+}
+.intrack-brand-mark{flex:0 0 39px}
+
+/* Center configuration-heavy screens without leaving unused canvas */
+.configuration-page{
+  width:100%;
+  margin-inline:auto;
+}
+.configuration-page--wide{max-width:1280px}
+.configuration-page--settings{max-width:920px}
+.configuration-page--qr{max-width:920px}
+.configuration-heading{
+  max-width:780px;
+  margin:0 auto 24px;
+  text-align:center;
+}
+.configuration-heading .page-title{margin:0}
+.configuration-heading .subtle{margin:8px auto 0;max-width:720px}
+.settings-panel{
+  width:100%;
+  max-width:860px;
+  margin-inline:auto;
+}
+.settings-panel-title{
+  margin:0 0 18px;
+  color:#f0efe8;
+  font-size:16px;
+  font-weight:750;
+}
+.settings-account-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.settings-field{
+  min-width:0;
+  padding:15px 16px;
+  border:1px solid #3a3b33;
+  border-radius:9px;
+  background:#20211c;
+}
+.settings-field .label{
+  margin-bottom:7px;
+  color:#aaa99f;
+  font-size:10px;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+}
+.settings-field-value{
+  overflow-wrap:anywhere;
+  color:#f2f1e9;
+  font-size:14px;
+  font-weight:650;
+}
+.qr-print-card{
+  width:100%;
+  max-width:740px;
+  margin-inline:auto;
+  padding:clamp(24px,4vw,40px);
+  text-align:center;
+}
+.qr-print-brand{
+  display:flex;
+  justify-content:center;
+  margin:0 auto 12px;
+}
+.qr-code-frame{
+  display:flex;
+  width:max-content;
+  max-width:100%;
+  align-items:center;
+  justify-content:center;
+  margin:0 auto;
+  padding:17px;
+  border:1px solid #fff;
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 12px 32px #0005;
+}
+.qr-code-frame svg{display:block;width:min(280px,65vw);height:auto}
+.qr-print-card .qr-print-title{
+  margin:0;
+  color:#f2f1e9;
+  font-size:clamp(21px,3vw,26px);
+  font-weight:850;
+  letter-spacing:-.045em;
+}
+.qr-print-card .qr-print-description{
+  max-width:410px;
+  margin:8px auto 0;
+  color:#aaa99f;
+  font-size:12px;
+  line-height:1.65;
+}
+.qr-print-card .qr-print-instruction{
+  margin:0;
+  color:#f5f2df;
+  font-size:18px;
+  font-weight:800;
+  letter-spacing:-.02em;
+}
+.shell [style*="background:#f8fafc"],
+.shell [style*="background: #f8fafc"]{
+  background:#292a23!important;
+  color:#e7e5dc!important;
+}
+.shell [style*="background:#f1f5f9"],
+.shell [style*="background: #f1f5f9"]{
+  background:#34352f!important;
+}
+.shell [style*="border-top:1px solid #edf1f5"],
+.shell [style*="border-top: 1px solid #edf1f5"]{
+  border-top-color:#3b3c35!important;
+}
+.shell summary[style*="color:#2563eb"]{color:#f2c500!important}
+.shell [style*="color:#475569"]{color:#aaa99f!important}
+
+/* More noticeable than a fade, but restrained and transform-only */
+@keyframes intrack-page-enter{
+  from{opacity:0;transform:translate3d(0,8px,0) scale(.992)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .shell .content> *{
+    animation:intrack-page-enter .28s cubic-bezier(.22,1,.36,1) both;
+  }
+  .shell .content> *:nth-child(2){animation-delay:.025s}
+  .shell .content> *:nth-child(3){animation-delay:.05s}
+  .shell .content> *:nth-child(4){animation-delay:.075s}
+  .shell .content> *:nth-child(5){animation-delay:.1s}
+  .shell .content> *:nth-child(6){animation-delay:.125s}
+  .shell .btn:not(:disabled):hover{transform:translateY(-1px)}
+}
+@media(max-width:700px){
+  .workspace-brandbar,
+  .workspace-nav{padding-inline:16px}
+  .settings-account-grid{grid-template-columns:1fr}
+  .configuration-page--wide,
+  .configuration-page--settings,
+  .configuration-page--qr{max-width:100%}
+  .configuration-heading{margin-bottom:18px}
+  .qr-print-card{padding:22px 16px}
+  .qr-code-frame{padding:12px}
+}
+@media print{
+  .configuration-heading{display:none!important}
+  .qr-print-card{
+    color:#111!important;
+    background:#fff!important;
+    border:0!important;
+  }
+  .qr-print-card .qr-print-title,
+  .qr-print-card .qr-print-instruction,
+  .qr-print-card .qr-print-description{color:#111!important}
+  .qr-print-brand .intrack-brand{color:#111!important}
+}
