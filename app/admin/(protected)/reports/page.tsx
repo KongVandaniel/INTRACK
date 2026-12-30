@@ -44,7 +44,7 @@ export default async function ReportsPage(){
       record.checked_out_at||'',
       record.status
     ].join(','))
-  ].join('\\n');
+  ].join('\n');
 
   const statusItems=[
     {key:'attended',label:'Attended',value:attended},
