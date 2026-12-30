@@ -1,102 +1,135 @@
-# INTRACK — Intern Attendance Management
+# INTRACK — Intern Attendance & Management
 
-A responsive web-based intern attendance system built with Next.js, TypeScript and Supabase. Interns use a minimal attendance-only portal; the single administrator uses a protected management workspace.
+INTRACK is a role-based intern attendance platform for up to 20 active interns. It combines Google sign-in, intern self-service attendance, administrator oversight, office geofencing, analytics and leave approvals.
 
-## Current implementation
+## Product roles
 
-- Admin-only dashboard protected by Supabase Auth plus an explicit `admins` allowlist.
-- Public intern attendance portal at `/attendance` (no intern dashboard or account); active intern names are returned only after a location-validated roster request for a selected session.
-- Morning, Afternoon and Night sessions seeded in the database.
-- Admin-managed intern registration and permanent session assignments (up to 20 active interns).
-- Admin-configurable schedules for each day of the week, including grace periods.
-- Browser geolocation checks and server-side distance validation against the office location (1,000 m radius).
-- Server-generated timestamps, unique attendance constraint and check-in/check-out state validation.
-- Monthly attendance calendar, date-filtered daily records, attendance status views and CSV export.
-- Admin corrections through an atomic database function that records before/after data and a required reason.
-- Printable QR code page at `/admin/qr-code`.
-- Cambodia timezone (`Asia/Phnom_Penh`).
+- **Owner / Administrator:** Manage interns, session assignments, schedules, office location, attendance corrections, leave requests and reports. The Owner additionally manages administrator access and ownership transfer.
+- **Intern:** View only their own attendance and assigned sessions, check in/out, review personal history and submit leave requests.
+- **Unregistered or inactive account:** Cannot open either workspace or record attendance.
 
-## Stack
+The application role comes from the INTRACK database, never from user-editable Google profile metadata.
 
-- Next.js App Router + TypeScript
-- Supabase PostgreSQL + Supabase Auth
-- Tailwind CSS v4 (with a small custom design system)
-- Vercel hosting
-- GitHub source repository
+## Technology
 
-## 1. Requirements
+- Next.js App Router, TypeScript and React
+- Supabase Auth and PostgreSQL with Row Level Security
+- Google OAuth as the external identity provider
+- Vercel hosting and GitHub source control
+- Google Maps JavaScript API for the office-location picker
+- Cambodia timezone: **Asia/Phnom_Penh**
 
-- Node.js 20.9 or later
-- A Supabase project
-- A GitHub account/repository
-- A Vercel account for deployment
+## Google sign-in
 
-## 2. Supabase project and database
+1. Create a Google Cloud project and configure Google Auth Platform as an External app.
+2. Create a Web application OAuth client.
+3. Add the production and approved preview application origins as authorized JavaScript origins.
+4. Add the Supabase Auth callback URL as an authorized redirect URI: `https://oougoylfdtparysqokkt.supabase.co/auth/v1/callback`.
+5. In Supabase Dashboard → Authentication → Sign In / Providers → Google, enable Google and enter the Google Client ID and Client Secret.
+6. Add approved test-user Gmail addresses in Google Auth Platform while the app is in Testing mode.
+7. Set `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=true` in the Vercel environments that should offer Google sign-in, then redeploy.
 
-The INTRACK Supabase project has been provisioned in the Singapore region. Apply the five SQL migrations in order:
+Supabase links a verified Google identity to the expected Supabase user when the email matches. The active Owner and Administrator records are resolved from the INTRACK database. Intern identity linking requires a verified Google account matching the intern's pre-registered email.
 
-1. `supabase/migrations/20261227162706_initial_intrack_schema.sql` — tables, seed sessions, geofence enforcement, attendance RPCs, audit history and row-level security.
-2. `supabase/migrations/20261227163041_one_time_first_admin_bootstrap.sql` — one-time, email-restricted administrator claim.
-3. `supabase/migrations/20261227163334_move_privileged_rpcs_to_private_schema.sql` — moves privileged function bodies into the non-exposed `private` schema and exposes only narrow invoker wrappers.
-4. `supabase/migrations/20261227163711_schedule_attendance_finalization.sql` — finalizes absent/incomplete attendance automatically every 10 minutes.
-5. `supabase/migrations/20261227164100_revoke_public_table_access.sql` — removes direct table/function grants from public visitors and retains only the intended application grants.
+### Administrator invitation and ownership
 
-The deployed application uses the Supabase publishable key only. It does not need a service-role key. Admin pages use the signed-in Supabase Auth session and RLS; intern attendance uses narrowly scoped database functions which independently validate GPS distance, assignment, schedule and action state.
+- The Owner creates a pending invitation. New email addresses receive a Supabase verification email; already-registered, verified accounts receive a secure invitation flow.
+- The recipient must sign in with Google using the exact invited email and explicitly accept the invitation.
+- The invitation flow checks the authenticated user, verified email, expected invitation identity and expiry before creating the Administrator record.
+- Ownership transfer requires fresh Google authentication, a matching active target account and a final review/confirmation step. The database writes the ownership change and audit record transactionally.
 
-## 3. First-time administrator setup
+## Intern identity linking
 
-Open `/admin/setup` and register using the administrator email configured for this installation. Choose a strong password (at least 12 characters). If Supabase requires email confirmation, verify the inbox, sign in at `/admin/login`, then return to `/admin/setup` and complete the one-time claim. Only the configured email can claim the single administrator slot; the bootstrap token is stored as a server-only Vercel secret and its hash is stored in the private database schema.
+- An administrator pre-registers the intern's full name, unique email address, intern code and assigned sessions.
+- The intern signs in using Google.
+- A trusted database function requires a confirmed Google identity and matches the exact normalized email address to one active, pre-registered intern.
+- The authenticated Google user ID is linked to that intern record.
+- Unknown or inactive accounts are denied. Interns cannot self-assign a role or another intern ID.
 
-After sign-in, open **Office location** while physically at the office and capture the location using the administrator device. Then configure each session schedule, add interns and assign their sessions, and print the QR code.
+## Attendance
 
-## 4. Run locally
+- Interns see only their own assigned sessions.
+- The application has three built-in session types: morning, afternoon and night. Administrators configure their schedules.
+- Check-in and check-out actions request device location only after an explicit user action.
+- The server and database independently verify the authenticated user, office radius, GPS accuracy, session assignment, schedule, duplicate actions and check-out state.
+- The database derives the intern identity from `auth.uid()`; the browser never supplies another intern's ID.
+- Cambodia-local timestamps and schedule snapshots are stored in attendance records.
+- The authoritative office geofence is **1,000 m**.
+- Historical attendance is read-only to interns. Admin corrections require a reason and are audit logged.
+- Overnight checkout is supported for an already-open session.
+
+## Leave / permission requests
+
+- Interns submit a date range, optional session selection and a reason.
+- Requests remain pending until an active administrator or owner approves/rejects them.
+- Decisions record reviewer and timestamp in a private audit log.
+- Approved leave is excluded from automatic absence generation. Existing absent rows matching newly approved leave are marked excused.
+- Approved leave does not block an already-open check-out.
+
+## Intern lifecycle
+
+- Maximum active interns: **20**, enforced by a database trigger as well as the admin form.
+- Deactivation preserves the intern record, attendance, assignments and history.
+- The inactive status blocks INTRACK access; the application does not delete the intern's history.
+- Reactivating an intern preserves history. The intern signs in again with Google to restore access.
+
+## Office location and working calendar
+
+- Administrator searches for an address/place, selects the point on Google Maps or drags the pin.
+- The selected coordinates are stored in the office-location table and used for server-side geofence validation.
+- Administrators configure session schedules and grace periods.
+- The configured work week is six days; Sunday attendance is disabled.
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` for local development.
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
+| `NEXT_PUBLIC_APP_URL` | Canonical application origin |
+| `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED` | Set to `true` after Google OAuth is configured in Supabase |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Referrer-restricted Maps JavaScript API key |
+| `INTRACK_ADMIN_EMAIL` | One-time first-Owner bootstrap email only |
+| `INTRACK_SETUP_TOKEN` | One-time first-Owner bootstrap token only |
+
+Never commit actual `.env.local` values, Google OAuth client secrets, or Supabase secret/service-role keys. The Owner bootstrap variables are not needed after the first Owner has been claimed. OAuth client secrets remain in Supabase Auth provider settings.
+
+## Google Maps setup
+
+1. Enable Maps JavaScript API in Google Cloud.
+2. Create a browser API key restricted by HTTP referrer to approved INTRACK hosts.
+3. Restrict the key to the Maps JavaScript API.
+4. Add it as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` to the required Vercel environments.
+
+## Database migrations
+
+Migration files are in `supabase/migrations` and must be applied in timestamp order to a new database. The V2 migration set adds intern identity mapping, self-read RLS, the 20-active-intern database guard, leave-request/audit tables and leave-aware attendance finalization. Later provider migrations switch identity validation to Google and add secure administrator invitation/ownership workflows.
+
+The connected INTRACK Supabase project already has the checked-in V2 migration set applied. Do not replay those migrations during the final deployment.
+
+## Local development
+
+Requirements: Node.js 20.9+.
 
 ```bash
+npm install
 cp .env.example .env.local
+npm run dev
 ```
 
-Fill `.env.local` with:
+Available scripts:
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
+- `npm run dev` — local development server
+- `npm run build` — production build
+- `npm run start` — run the production build locally
+- `npm run typecheck` — TypeScript checks
 
-Run `npm install` and `npm run dev`, then open `http://localhost:3000/attendance`. The local developer does not need the one-time setup token unless they are reproducing the first-admin claim in a separate database.
+## Release and cutover
 
-## 5. Deploy
-
-The Vercel project is configured for Next.js 15.5.31, Node.js 22 and Singapore serverless functions. Its Supabase URL, publishable key, administrator email and private setup token are stored as Vercel environment variables. A deployment must be rebuilt after environment-variable changes. Set Supabase Auth's Site URL and allowed redirect URL to the live HTTPS domain before completing administrator email confirmation.
-
-## 6. Important behavior and limitations
-
-- The QR link and landing page can be opened from anywhere. Attendance actions are allowed only after the browser obtains a location fix that is within the configured 1 km radius; the database RPC independently calculates the distance again.
-- GPS is not proof of identity. A user with a GPS-spoofing tool may be able to falsify coordinates. Name-only selection is intentionally simple but does not prevent one intern from selecting another intern's name. This is a known accepted trade-off for the first version.
-- The selected intern/session is kept in browser local storage until checkout so an intern can close and reopen the page without selecting their name again; it is cleared after successful checkout. The browser must grant location permission. Readings with accuracy worse than 100 m are rejected and the intern is asked to retry.
-- The system does not continuously track people. It requests location only when the intern explicitly verifies location for attendance.
-- The public bootstrap endpoint exposes session times and office geofence coordinates, not the intern roster. The roster endpoint returns only the selected session's assigned names after a location check. Attendance writes are validated again server-side.
-- Absence and incomplete statuses are finalized by a Supabase Cron job every 10 minutes, independently of whether someone opens the app.
-- CSV export currently loads the latest 1,000 records. This can be extended to date ranges and Excel XLSX export.
-- The admin calendar uses a month grid with selectable dates and links to each day’s attendance records.
-- Browser GPS is a proximity control, not identity proof. Mock-location spoofing and name selection by another person remain possible in this deliberately account-free intern flow. Test the full acceptance checklist before relying on the system for payroll or compliance decisions.
-
-## 7. Acceptance test checklist
-
-- [ ] Unauthenticated visitor cannot access any `/admin/*` protected page.
-- [ ] Authenticated non-admin account is denied admin access.
-- [ ] Admin can create, deactivate and reactivate interns.
-- [ ] Admin can assign multiple sessions to one intern.
-- [ ] Intern only sees sessions they are assigned to today.
-- [ ] Intern cannot check in outside the 1 km geofence.
-- [ ] Intern cannot check in with poor GPS accuracy.
-- [ ] Duplicate check-in is rejected by the database.
-- [ ] Checkout cannot happen before check-in or more than once.
-- [ ] Checkout is also geofence-validated.
-- [ ] Late status uses the schedule snapshot and grace period.
-- [ ] Missing checkout is flagged incomplete after the session end.
-- [ ] No check-in is marked absent after the session end.
-- [ ] Admin correction requires a reason and creates an audit row.
-- [ ] Audit rows cannot be updated or deleted by normal app operations.
-- [ ] QR code opens `/attendance` on a phone.
-- [ ] CSV export opens correctly in Excel.
+- The accepted source revision is merged from `feature/intrack-v2-platform` into `main`.
+- Apply any unapplied migrations before deploying dependent code; do not replay migrations already recorded in Supabase.
+- Keep the Vercel Production environment variables available to the `main` branch.
+- Verify Google sign-in for the existing Owner and Administrator accounts, intern role routing, attendance/geofence behavior, leave approval and manual correction audit history after release.
+- QR codes point to `/login`; anonymous name-only attendance is not permitted.

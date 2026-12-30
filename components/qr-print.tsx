@@ -1,4 +1,29 @@
 'use client';
-import { QRCodeSVG } from 'qrcode.react';
-import { Printer, ExternalLink } from 'lucide-react';
-export function QRPrint({url}:{url:string}){return <div className="card" style={{maxWidth:520,textAlign:'center',padding:32}}><div className="brand-mark" style={{margin:'0 auto 15px'}}>I</div><div style={{fontSize:24,fontWeight:850,letterSpacing:'-.05em'}}>INTRACK</div><p className="subtle" style={{marginTop:6}}>Intern attendance</p><div style={{display:'flex',justifyContent:'center',padding:20}}><QRCodeSVG value={url} size={240} level="H" includeMargin/></div><div style={{fontWeight:750,fontSize:18}}>SCAN TO CHECK IN</div><p className="subtle" style={{fontSize:12}}>Scan this QR code when you arrive at the office. Location verification is required.</p><p style={{fontSize:11,color:'#64748b',wordBreak:'break-all'}}>{url}</p><div style={{display:'flex',gap:9,justifyContent:'center',marginTop:15}}><button className="btn btn-primary" onClick={()=>window.print()}><Printer size={16}/> Print QR code</button><a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Open portal</a></div><style jsx global>{`@media print{body{background:#fff!important}.sidebar,.topbar,.mobile-nav,.content>h1,.content>p,.no-print{display:none!important}.main{margin:0!important}.content{padding:0!important}.card{box-shadow:none!important;border:0!important;margin:0 auto!important}.btn{display:none!important}}`}</style></div>}
+import {QRCodeSVG} from 'qrcode.react';
+import {Printer,ExternalLink,ShieldCheck} from 'lucide-react';
+import {IntrackLogo} from '@/components/intrack-logo';
+
+export function QRPrint({url}:{url:string}) {
+  return (
+    <section className="card qr-print-card" aria-label="Printable INTRACK attendance QR code">
+      <div className="qr-print-brand"><IntrackLogo/></div>
+      <p className="subtle" style={{margin:'7px 0 22px'}}>Intern attendance portal</p>
+      <div className="qr-code-frame">
+        <QRCodeSVG value={url} size={280} level="H" includeMargin bgColor="#ffffff" fgColor="#11110f"/>
+      </div>
+      <h2 className="qr-print-instruction" style={{marginTop:22}}>SCAN TO OPEN ATTENDANCE</h2>
+      <p className="qr-print-description">
+        Scan at the workplace, sign in with your registered Google account, and verify your location before checking in or out.
+      </p>
+      <div className="notice notice-info" style={{maxWidth:410,margin:'18px auto',fontSize:11,textAlign:'left'}}>
+        <ShieldCheck size={14} style={{display:'inline',verticalAlign:'-3px',marginRight:5}}/>Attendance is accepted only within the configured 1 km office area.
+      </div>
+      <p className="subtle" style={{fontSize:11,wordBreak:'break-all',margin:'0 auto',maxWidth:520}}>{url}</p>
+      <div style={{display:'flex',gap:9,justifyContent:'center',marginTop:18,flexWrap:'wrap'}}>
+        <button className="btn btn-primary" onClick={()=>window.print()}><Printer size={16}/> Print QR code</button>
+        <a className="btn btn-secondary" href={url} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Open portal</a>
+      </div>
+      <style jsx global>{`@media print{body{background:#fff!important}.workspace-header,.sidebar,.topbar,.mobile-nav,.configuration-heading,.no-print{display:none!important}.main{margin:0!important}.content{max-width:none!important;padding:0!important}.qr-print-card{box-shadow:none!important;border:0!important;margin:0 auto!important}.btn{display:none!important}}`}</style>
+    </section>
+  );
+}
