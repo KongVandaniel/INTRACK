@@ -691,3 +691,19 @@ body{background:var(--bg);color:var(--ink)}
   .qr-print-card .qr-print-description{color:#111!important}
   .qr-print-brand .intrack-brand{color:#111!important}
 }
+
+
+/* Stable viewport gutter to keep centered navigation fixed across routes */
+html{
+  overflow-y:scroll;
+  scrollbar-gutter:stable;
+}
+.workspace-header,
+.workspace-brandbar,
+.workspace-nav-scroll{
+  box-sizing:border-box;
+}
+.workspace-brandbar{
+  margin-inline:auto;
+  width:100%;
+}
