@@ -2,173 +2,162 @@
 
 ## 1. Architecture principles
 
-1. **One verified identity, one INTRACK role.** Supabase Auth identifies the person; the INTRACK database authorizes the role.
-2. **No intern-supplied identity IDs.** Attendance and leave RPCs derive the intern from auth.uid().
-3. **Database-enforced invariants.** RLS, constraints, transactional RPCs and triggers are authoritative; UI validation is supplementary.
-4. **History is preserved.** Deactivation disables access but does not delete intern or attendance records.
-5. **Production-safe releases.** Build and verify on a feature branch, apply additive migrations, then promote tested code.
+1. **One verified identity, one INTRACK role.** Supabase Auth establishes the signed-in identity; the INTRACK database grants the application role.
+2. **No intern-supplied identity IDs.** Attendance and leave operations derive the intern from the authenticated Supabase user.
+3. **Database-enforced rules.** Row Level Security, constraints, trusted RPCs and triggers are authoritative; browser validation is supplementary.
+4. **Preserve records.** Deactivation blocks access without deleting attendance, intern or audit history.
+5. **Controlled production releases.** Validate the feature build first, keep migrations ordered, and deploy the accepted revision to the production branch.
 
-## 2. Logical application map
+## 2. Application architecture
 
-~~~mermaid
-flowchart TD
-  M[Microsoft 365] --> A[Supabase Auth / Azure OAuth]
-  A --> C[OAuth callback]
-  C --> R{Active INTRACK record?}
-  R -->|Owner / Admin| D[Administrator workspace]
-  R -->|Registered active intern| I[Intern workspace]
-  R -->|Unknown / inactive| X[Reject and sign out]
-  D --> DB[(Supabase PostgreSQL)]
-  I --> DB
-  DB --> P[RLS + trusted RPCs]
-  P --> G[Office geofence validation]
-  P --> T[Attendance / leave / audit history]
-  V[Vercel] --> D
-  V --> I
-  GH[GitHub] --> V
-~~~
+- **Web application:** Next.js App Router, TypeScript and React.
+- **Identity:** Supabase Auth with Google OAuth.
+- **Data:** Supabase PostgreSQL, Row Level Security and private-schema audit records.
+- **Server operations:** Next.js server actions/routes and two authenticated Supabase Edge Functions.
+- **Office map:** Google Maps JavaScript API.
+- **Hosting and source:** Vercel and GitHub.
+- **Business timezone:** `Asia/Phnom_Penh`.
 
-## 3. Identity and authorization
+## 3. Sign-in and role resolution
 
-### Administrator
+### Google sign-in
 
-- Password login remains available as a recovery path.
-- Microsoft sign-in is available after the Entra provider is configured.
-- The active row in public.admins is the source of the Owner/Administrator role.
-- An account that authenticates but has no active admin row cannot open the administrator workspace.
+1. The user opens the QR portal at `/login` or the administrator sign-in at `/admin/login`.
+2. Supabase Auth completes the Google OAuth flow and returns to `/auth/callback`.
+3. The callback checks the authenticated Supabase user against INTRACK records.
+4. Active administrators are routed to `/admin`.
+5. A valid pending administrator invitation is routed to invitation acceptance.
+6. A pre-registered, active intern is linked by confirmed Google identity and matching normalized email, then routed to `/intern`.
+7. Unknown or inactive identities are signed out and denied access.
 
-### Intern
+The application role is read from the trusted INTRACK database. It is not accepted from editable Google profile metadata or browser-supplied role values.
 
-- An administrator pre-registers full_name, unique work email, optional code and session assignments.
-- Supabase Azure OAuth must return a confirmed organization identity.
-- public.link_intern_identity() checks the Azure provider, verified email and active pre-registered intern email; it attaches the Auth user ID once.
-- Inactive accounts do not resolve to an intern workspace.
-- The browser cannot assign itself an intern ID or role.
+### Administrator invitation and ownership
 
-### Role matrix
+- Only the active Owner can invite administrators, revoke invitations, activate/deactivate administrator accounts and transfer ownership.
+- An invited person must use the invited email and the matching Google identity, then explicitly accept the invitation.
+- Invitations are time-limited and tied to the expected Auth user identity.
+- Ownership transfer requires fresh authentication and an explicit confirmation step. The database performs the change transactionally and records the transfer audit entry.
+- Public self-registration for administrator access is not available.
+
+## 4. Intern registration and lifecycle
+
+- An administrator pre-registers an intern's full name, unique email, optional intern code and assigned sessions.
+- The intern signs in with Google using the exact verified email on the pre-registered record.
+- A trusted database function links the authenticated user to that intern record.
+- An unregistered or inactive account cannot enter the intern workspace or record attendance.
+- The database enforces a maximum of **20 active interns**.
+- Deactivation preserves the intern row, assignments, attendance and history. The inactive status is checked on protected application actions.
+- Reactivation preserves the previous history; the intern signs in again to restore access.
+
+## 5. Role permissions
 
 | Capability | Owner | Administrator | Intern |
 |---|---:|---:|---:|
-| Global dashboard / reports | Yes | Yes | No |
-| Own attendance and history | Yes | Yes | Yes |
-| All intern records | Yes | Yes | No |
+| Global dashboard and reports | Yes | Yes | No |
+| View all intern records | Yes | Yes | No |
+| View own attendance and history | Yes | Yes | Yes |
 | Check in/out for self | No | No | Yes |
 | Correct attendance | Yes | Yes | No |
 | Review leave requests | Yes | Yes | No |
 | Create/deactivate interns | Yes | Yes | No |
-| Manage administrators / transfer owner | Yes | No | No |
-| Change office / schedules | Yes | Yes | No |
+| Manage administrator accounts | Yes | No | No |
+| Transfer ownership | Yes | No | No |
+| Change office location and schedules | Yes | Yes | No |
 
-## 4. Key data relationships
+## 6. Attendance workflow
 
-- auth.users.id → admins.auth_user_id or interns.auth_user_id
-- interns.id → intern_session_assignments.intern_id
-- sessions.id → intern_session_assignments.session_id
-- interns.id + sessions.id + Cambodia date → one attendance row
-- interns.id → leave_requests.intern_id
-- admins.id → leave reviewer
-- Attendance correction and leave decisions create immutable/private audit entries.
+- Interns can act only on sessions assigned to them.
+- The three built-in session types are morning, afternoon and night. Administrators configure the working schedule and grace period.
+- The QR code opens `/login`; attendance requires an authenticated, registered intern.
+- Browser location is requested only after the intern explicitly starts a check-in or check-out action.
+- The server/database independently validates the signed-in intern, session assignment, schedule, GPS accuracy, duplicate action state and office distance.
+- The authoritative office geofence is **1,000 metres**. The database calculates distance against the saved office coordinates; browser checks are not the security boundary.
+- Database timestamps and Cambodia-local schedule rules determine attendance state.
+- Check-out must correspond to an open check-in; supported overnight check-outs remain tied to their original session.
+- Duplicate check-ins and invalid/repeated check-outs are rejected.
+- Late, absent, incomplete, present and excused states are derived from attendance events, schedule rules and approved leave.
 
-The 20-active-intern limit is enforced under an advisory lock in PostgreSQL so concurrent admin actions cannot exceed the cap.
+## 7. Administrator corrections and audit history
 
-## 5. Attendance state machine
+- Administrators can correct attendance when required.
+- A correction requires a reason and is recorded through the trusted database operation.
+- Attendance correction history and Owner-transfer history are kept separately from ordinary intern-visible records.
+- Interns can review their own attendance history but cannot alter attendance records.
 
-~~~mermaid
-stateDiagram-v2
-  [*] --> NotStarted
-  NotStarted --> Present: valid check-in
-  NotStarted --> Late: check-in after grace period
-  Present --> Completed: valid check-out
-  Late --> Late: valid check-out (late status retained)
-  Present --> Incomplete: session elapsed without check-out
-  Late --> Incomplete: session elapsed without check-out
-  NotStarted --> Absent: session elapsed without check-in
-  Absent --> Excused: approved leave
-~~~
+## 8. Leave / permission requests
 
-Checks on every action:
+- Interns submit a date range, optional assigned-session selection and a reason.
+- Requests remain pending until an active Owner or Administrator approves or rejects them.
+- Decisions record the reviewer and decision time, and are written to the private leave audit history.
+- Approved leave is excluded from automatic absence finalization. Matching pre-existing absence rows are marked excused.
+- Approval does not prevent a valid check-out for an already-open session.
 
-- Authenticated user resolves to one active intern.
-- Session is assigned and scheduled.
-- GPS accuracy is within configured maximum.
-- Haversine distance is within the stored office radius (1,000 m).
-- The database owns the timestamp.
-- Unique session/date constraint prevents duplicates.
-- Check-out must match an open check-in and be within the permitted overnight window.
-- Approved leave blocks check-in but must not block a valid already-open checkout.
+## 9. Office location and schedules
 
-## 6. Leave lifecycle
+- Administrators search for a place/address, select the map point or reposition the pin, and save the office coordinates.
+- The saved office coordinates are used by the database geofence.
+- Administrators configure session schedules, working days and grace periods.
+- The current business calendar uses a six-day working week; Sunday attendance is disabled by the applied migration.
 
-~~~mermaid
-flowchart TD
-  S[Intern submits dates, sessions, reason] --> P[Pending]
-  P --> A[Administrator / Owner review]
-  A -->|Approve| AP[Approved]
-  A -->|Reject| RJ[Rejected]
-  P -->|Intern cancels| CN[Cancelled]
-  AP --> F[Excluded from auto-absence finalizer]
-  AP --> E[Existing absent rows become excused]
-~~~
+## 10. Database and security controls
 
-- Dates must be valid and not in the past.
-- Reason must be supplied.
-- Selected sessions must belong to the intern.
-- Only pending requests can be reviewed or cancelled.
-- Decision actor, decision timestamp and before/after data are audited.
-- Approved leave is considered by the scheduled attendance finalizer.
+- Supabase PostgreSQL is the source of truth for identity mapping, roles, assignments, schedules, attendance and leave.
+- Exposed business tables use Row Level Security.
+- Sensitive bootstrap and audit records are held in the private schema.
+- Privileged operations are restricted to narrowly scoped database functions or authenticated Edge Functions.
+- Client-side variables use the Supabase publishable key only. The service-role/secret key is never included in browser code or committed to Git.
+- Google Maps browser keys must be restricted by allowed HTTP referrers and the Maps JavaScript API.
+- Local environment files are excluded from version control; only the placeholder `.env.example` belongs in the repository.
 
-## 7. Account lifecycle
+## 11. Environment configuration
 
-- **Pre-register:** Create an active intern record with email and assigned sessions.
-- **First sign-in:** Azure OAuth creates/authenticates the Supabase identity; secure linking sets auth_user_id.
-- **Deactivate:** Mark intern inactive first, then remove the linked Supabase Auth account to invalidate refresh sessions. Existing short-lived access JWTs cannot be retroactively erased, so the active flag is also checked on all sensitive operations.
-- **Reactivate:** Keep the same intern and attendance rows; set active true. Microsoft sign-in links a new Supabase Auth identity to the same pre-registered email.
-- **Capacity:** Only active records count toward 20.
+Copy `.env.example` to `.env.local` for local development and fill in values from the trusted Vercel/Supabase project settings.
 
-## 8. Integrations and secrets
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable key.
+- `NEXT_PUBLIC_APP_URL`: canonical application origin.
+- `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`: enable the Google sign-in provider after Supabase Google OAuth is configured.
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: referrer-restricted Google Maps browser key.
+- `INTRACK_ADMIN_EMAIL` and `INTRACK_SETUP_TOKEN`: one-time first-Owner bootstrap settings only. They are not needed after the Owner has been claimed; never commit actual values.
 
-- Entra app credentials live in Supabase Auth provider configuration, never in source control.
-- The tenant-specific Azure URL restricts organizational accounts.
-- Google Maps browser key is public by design; restrict by allowed HTTP referrers and API.
-- Supabase secret/service-role credentials are used only inside trusted Edge Functions through platform-provided secret environment variables.
-- Vercel preview and production environments have separate origins. Only approved origins should be added to Supabase Auth redirect allowlists and Google Maps referrer restrictions.
+Google OAuth client credentials and Supabase secret/service-role keys remain in the relevant provider/Edge Function secret configuration, not in the public `NEXT_PUBLIC_` environment.
 
-## 9. Pre-production acceptance checklist
+## 12. Release acceptance checklist
 
-### Authentication and roles
-- [ ] Active admin signs in with password and (after configuration) Microsoft.
-- [ ] Admin role is resolved from the admin table, not email or user metadata.
-- [ ] Active pre-registered intern signs in and is linked by verified work email.
-- [ ] Unknown Microsoft account is denied.
-- [ ] Personal Microsoft account from a different tenant is denied.
-- [ ] Deactivated intern cannot refresh into the application or call sensitive actions.
-- [ ] Reactivated intern can sign in and re-link without losing history.
+### Authentication and access
+- [ ] Active Owner can sign in with Google and reach `/admin`.
+- [ ] Active Administrator can sign in and use the permitted administration tools.
+- [ ] Owner-only administrator controls reject ordinary Administrators.
+- [ ] A pre-registered active intern can sign in and reach `/intern`.
+- [ ] Unknown, inactive and mismatched accounts are denied.
+- [ ] A pending administrator invitation can be accepted only by the matching invited identity.
+- [ ] Ownership transfer requires reauthentication/confirmation and creates an audit record.
 
 ### Attendance
-- [ ] QR opens /login.
-- [ ] Intern sees only their assigned sessions.
-- [ ] Valid check-in is recorded with server time.
-- [ ] Check-out remains available after refresh or re-login.
-- [ ] Duplicate check-in and repeated check-out are rejected.
+- [ ] QR code opens `/login`.
+- [ ] Intern sees only assigned sessions.
+- [ ] A valid check-in and check-out record the correct session and server time.
+- [ ] Refreshing or signing in again does not lose a valid open check-out.
+- [ ] Duplicate or invalid attendance actions are rejected.
 - [ ] Out-of-geofence and inaccurate GPS readings are rejected.
-- [ ] Overnight checkout works on the next Cambodia-local date.
-- [ ] No unauthenticated route can submit an intern ID to record attendance.
+- [ ] Cross-midnight check-out behaves correctly in Cambodia time.
+- [ ] No anonymous name-only route can record another intern's attendance.
 
-### Leave and capacity
-- [ ] Intern can create, inspect and cancel their own pending request.
-- [ ] Admin / Owner can approve or reject once.
-- [ ] Approved leave does not become absent.
-- [ ] Previously generated absent records become excused on approval.
-- [ ] Open check-out remains possible even if leave is subsequently approved.
-- [ ] Concurrent intern creation cannot exceed 20 active accounts.
+### Leave, corrections and capacity
+- [ ] Intern can create, view and cancel their own pending leave request.
+- [ ] Owner/Administrator can approve or reject a pending request once.
+- [ ] Approved leave prevents an absence and can excuse a prior absence.
+- [ ] Manual attendance changes require a reason and create an audit record.
+- [ ] The database rejects creation above 20 active interns.
 
-### Data protection
-- [ ] RLS blocks intern access to other interns and other attendance.
-- [ ] Intern cannot insert/update/delete attendance or leave decisions directly.
-- [ ] Admin corrections and leave decisions are audit logged.
-- [ ] No service key or OAuth secret is exposed in client code.
-- [ ] Supabase security advisor and production error logs are reviewed.
+### Data protection and recovery
+- [ ] RLS prevents interns from accessing other interns' records.
+- [ ] Interns cannot directly insert, update or delete attendance or review leave decisions.
+- [ ] No secret/service-role credential is shipped to the browser or committed to Git.
+- [ ] Supabase security findings and production runtime/build logs are reviewed.
+- [ ] Database backup and recovery access are confirmed before operational use.
 
-## 10. Cutover notes
+## 13. Final cutover notes
 
-The feature branch is not production. The legacy QR attendance endpoint must remain available to the current production build until the V2 branch has passed acceptance tests and the production cutover is scheduled. Before the cutover, disable the legacy anonymous roster/action RPC grants and deploy the V2 app as one coordinated release.
+The final V2 application source is the `feature/intrack-v2-platform` revision accepted for production. Database migrations and Edge Functions must remain aligned with that source. The V2 migrations are applied to the connected Supabase project; do not replay them during cutover. The QR portal is authenticated and resolves intern access after Google sign-in. Keep the production environment variables available to the `main` deployment, and validate the production OAuth redirect and office map after release.
