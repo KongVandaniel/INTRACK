@@ -166,9 +166,45 @@ tr:hover td{background:#fffdf5}
 .session-option.selected{border-color:#d8b300;background:#fff9df;box-shadow:0 0 0 2px #fff0a8}
 .big-action{background:var(--yellow);color:#171717}
 .big-action:hover:not(:disabled){background:#dfb400}
-.attendance-wrap{background:radial-gradient(circle at top right,#fff3bf 0,transparent 36%),#f7f7f4}
-.attendance-step{color:#6f706d}
-.attendance-logo{color:#171717}
+/* Dark yellow-and-black authentication screens */
+.attendance-wrap{
+  background:
+    radial-gradient(ellipse at 85% 8%,#3b310d 0,transparent 34%),
+    radial-gradient(ellipse at 8% 92%,#29230c 0,transparent 32%),
+    #11110f;
+  color:#f5f4ee;
+}
+.attendance-card{
+  background:#1b1b18;
+  color:#f5f4ee;
+  border:1px solid #39382f;
+  box-shadow:0 24px 80px #0009;
+}
+.attendance-card .page-title{color:#f5f4ee}
+.attendance-card .subtle{color:#aaa99f}
+.attendance-card a:hover{color:var(--yellow)}
+.attendance-card .btn-secondary{
+  background:#24241f;
+  color:#f5f4ee;
+  border-color:#4a493d;
+}
+.attendance-card .btn-secondary:hover:not(:disabled){
+  background:#303027;
+  border-color:var(--yellow);
+}
+.attendance-card .notice-info{
+  background:#302a14;
+  color:#f4d96a;
+  border:1px solid #51451c;
+}
+.attendance-card .notice-error{
+  background:#351d1b;
+  color:#ffb5ad;
+  border:1px solid #62302b;
+}
+.attendance-card>div[style*="border-top"]{border-color:#39382f!important}
+.attendance-step{color:#aaa99f}
+.attendance-logo{color:#f5f4ee}
 
 /* Overview attendance chart */
 .attendance-chart-card{margin-top:18px;padding:22px 22px 17px}
