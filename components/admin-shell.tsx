@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {
   LayoutDashboard,CalendarDays,Users,Clock3,MapPin,FileBarChart,
-  Settings,LogOut,QrCode,ShieldCheck,CalendarCheck
+  Settings,LogOut,QrCode,ShieldCheck,CalendarCheck,AlertTriangle
 } from 'lucide-react';
 import {logout} from '@/app/admin/login/actions';
 import {IntrackLogo} from '@/components/intrack-logo';
@@ -13,6 +13,7 @@ const baseLinks=[
   ['/admin','Overview',LayoutDashboard],
   ['/admin/calendar','Calendar',CalendarDays],
   ['/admin/attendance','Attendance',Clock3],
+  ['/admin/exceptions','Exceptions',AlertTriangle],
   ['/admin/interns','Interns',Users],
   ['/admin/leave','Leave requests',CalendarCheck],
   ['/admin/schedules','Schedules',Clock3],
@@ -30,7 +31,7 @@ function isActive(pathname:string,href:string){
 export function AdminShell({children,name,role}:{children:React.ReactNode;name:string;role:string}){
   const pathname=usePathname();
   const links=role==='owner'
-    ? [...baseLinks.slice(0,5),ownerLink,...baseLinks.slice(5)]
+    ? [...baseLinks.slice(0,6),ownerLink,...baseLinks.slice(6)]
     : baseLinks;
 
   return (

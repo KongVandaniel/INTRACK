@@ -4,7 +4,7 @@ import {redirect} from 'next/navigation';
 import {requireAdmin} from '@/lib/auth';
 import {createClient} from '@/lib/supabase/server';
 
-const validWorkEmail=(value:string)=>value.length<=320&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+const validWorkEmail=(value:string)=>value.length<=320&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 export async function createIntern(formData:FormData){
  const {admin}=await requireAdmin();const db=await createClient();
@@ -27,13 +27,14 @@ export async function createIntern(formData:FormData){
 export async function saveInternEmail(formData:FormData){
  await requireAdmin();const db=await createClient();
  const id=String(formData.get('id')||'');const email=String(formData.get('email')||'').trim().toLowerCase();
- if(!id||!validWorkEmail(email))throw new Error('Enter a valid intern Gmail address.');
+ if(!id||!validWorkEmail(email))redirect('/admin/interns?error=invalid-email');
  const {error}=await db.from('interns').update({email}).eq('id',id);
  if(error){
   if(error.code==='P0001'&&/active administrator account/i.test(error.message))redirect('/admin/interns?error=role-conflict');
-  throw new Error(error.message);
+  redirect('/admin/interns?error=email-save-failed');
  }
- revalidatePath('/admin/interns');
+ revalidatePath('/admin/interns');revalidatePath('/attendance');
+ redirect('/admin/interns?success=email-saved');
 }
 export async function toggleIntern(formData:FormData){
  await requireAdmin();

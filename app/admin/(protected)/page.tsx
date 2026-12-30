@@ -126,9 +126,9 @@ export default async function Dashboard({
             <Link className="btn btn-secondary" href="/admin/interns" style={{justifyContent:'flex-start'}}><Users size={16}/> Manage interns</Link>
             <Link className="btn btn-secondary" href="/admin/schedules" style={{justifyContent:'flex-start'}}><Clock3 size={16}/> Configure schedules</Link>
             <Link className="btn btn-secondary" href="/admin/location" style={{justifyContent:'flex-start'}}><UserCheck size={16}/> Office location</Link>
-            <Link className="btn btn-secondary" href="/admin/attendance" style={{justifyContent:'flex-start'}}><AlertTriangle size={16}/> Review attendance</Link>
+            <Link className="btn btn-secondary" href="/admin/exceptions" style={{justifyContent:'flex-start'}}><AlertTriangle size={16}/> Review exceptions</Link>
           </div>
-          <div className="notice notice-info" style={{marginTop:17,fontSize:12}}>Remember to review incomplete attendance records before the end of each workday.</div>
+          <div className="notice notice-info" style={{marginTop:17,fontSize:12}}>Review late arrivals, missing check-outs and absences in the Exceptions center. Approved leave is excluded.</div>
         </section>
       </div>
 
