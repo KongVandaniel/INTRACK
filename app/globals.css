@@ -2403,3 +2403,63 @@ body{background:#101010;color:#F2F0E9}
   .shell .dashboard-kpi-grid{gap:9px}
   .shell .dashboard-kpi{border-radius:12px}
 }
+
+
+/* Responsive report heading: prevent subtitle clipping and keep the record count in flow */
+.report-heading{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px 20px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+.report-heading>div{
+  flex:1 1 320px;
+  min-width:0;
+  max-width:100%;
+}
+.report-heading .page-title{
+  max-width:100%;
+  overflow-wrap:break-word;
+}
+.report-heading .subtle{
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin:7px 0 0;
+  line-height:1.6;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.report-record-cap{
+  flex:0 1 auto;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+  .report-heading{
+    flex-direction:column;
+    align-items:flex-start;
+    gap:12px;
+  }
+  .report-heading>div{
+    width:100%;
+    flex:0 1 auto;
+  }
+  .report-heading .page-title{
+    font-size:clamp(23px,7vw,27px);
+    line-height:1.12;
+  }
+  .report-heading .subtle{
+    max-width:34rem;
+    font-size:13px;
+  }
+  .report-record-cap{
+    display:inline-flex;
+    width:max-content;
+    max-width:100%;
+    white-space:normal;
+  }
+}
